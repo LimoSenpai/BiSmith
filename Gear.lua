@@ -25,7 +25,35 @@ ns.KINDS = {
 }
 
 local UNKNOWN_ICON = 134400 -- The red question mark
-local EMBELLISHED = '8836' -- The bonus number that every embellished item has
+local EMBELLISHED = 8960 -- The bonus number that every embellished item has
+
+-- Each embellishment also adds its own bonus number to the item link. The same one for both
+-- qualities. From the game data of patch 12.1.7; the ID is the item you craft with, where known.
+-- The lists name an embellishment by that ID: tests/test_gear.py checks that all of them are here.
+local EMBELLISHMENTS = {
+    [12384] = { id = 240167, name = 'Arcanoweave Lining' },
+    [12385] = { name = 'Sunfire Silk Lining' },
+    [12685] = { name = 'Devouring Banding' },
+    [12686] = { name = 'Blessed Pango Charm' },
+    [12687] = { name = 'Primal Spore Binding' },
+    [12692] = { name = 'Darkmoon Sigil: Rot' },
+    [12693] = { name = 'Darkmoon Sigil: Hunt' },
+    [12705] = { name = 'Darkmoon Sigil: Blood' },
+    [12715] = { name = 'Lucky Keychain' },
+    [12717] = { name = 'Kinetic Ankle Primers' },
+    [12990] = { name = 'B1P, Scorcher of Souls' },
+    [12991] = { name = 'M3DDY, Travel-Sized' },
+    [13453] = { id = 251487, name = 'Prismatic Focusing Iris' },
+    [13454] = { id = 251490, name = 'Stabilizing Gemstone Bandolier' },
+    [13556] = { name = 'HU5H, Nonchalant Pup' },
+    [13588] = { name = 'B0P, Curator of Booms' },
+    [13640] = { name = 'Darkmoon Sigil: Void' },
+    [13764] = { id = 270898, name = 'Snakeskin Lining' },
+    [13767] = { id = 273068, name = 'Adorned Fang' },
+    [13768] = { id = 273065, name = 'Polished Ammolite' },
+    [13769] = { id = 273062, name = 'Coiled Snake-Eye' },
+    [13771] = { id = 273059, name = "Hunter's Ritual Stone" },
+}
 
 -------------------------------------------------------------------------------
 -- Which list
@@ -103,7 +131,8 @@ local function OwnedItems()
 end
 ns.OwnedItems = OwnedItems
 
--- The numbers in an item link: the enchant, the gems, and whether it is embellished.
+-- The numbers in an item link: the enchant, the gems, whether it is embellished, and with what
+-- (an entry of EMBELLISHMENTS, or nil if we don't know this one).
 function ns.ReadLink(link)
     local fields = { strsplit(':', link:match('item:([^|]+)') or '') }
     local gems = {}
@@ -113,12 +142,19 @@ function ns.ReadLink(link)
             table.insert(gems, gem)
         end
     end
-    local embellished = false
+    local embellished, embellishment = false, nil
     for i = 14, 13 + (tonumber(fields[13]) or 0) do
-        embellished = embellished or fields[i] == EMBELLISHED
+        local bonus = tonumber(fields[i])
+        embellishment = embellishment or EMBELLISHMENTS[bonus]
+        embellished = embellished or bonus == EMBELLISHED or embellishment ~= nil
     end
     local enchant = tonumber(fields[2])
-    return { enchant = enchant and enchant > 0 and enchant or nil, gems = gems, embellished = embellished }
+    return {
+        enchant = enchant and enchant > 0 and enchant or nil,
+        gems = gems,
+        embellished = embellished,
+        embellishment = embellishment,
+    }
 end
 
 -- A link for an item you don't have, so that its tooltip shows the right version.
@@ -186,6 +222,7 @@ end
 --   missing   you own the item, and this is not on it
 --   other     you own the item, and something else is on it
 --   later     you don't own the item yet
+--   unsure    something is on it, but we can't tell if it is the right one
 local function EnchantExtra(item, link, on)
     local want = item.enchants and item.enchants[1]
     if not want then
@@ -247,16 +284,38 @@ local function GemExtra(item, link, on)
     return extra
 end
 
+local function ItemName(item)
+    return item.id and C_Item.GetItemInfo(item.id) or item.name
+end
+
+local function CanIdentify(id)
+    for _, known in pairs(EMBELLISHMENTS) do
+        if known.id == id then
+            return true
+        end
+    end
+    return false
+end
+
 local function EmbellishmentExtra(item, link, on)
     local want = item.other and item.other[1]
     if not want then
         return nil
     end
-    return {
-        text = C_Item.GetItemInfo(want.id) or want.name or ('Item ' .. want.id),
-        state = not link and 'later' or on.embellished and 'done' or 'missing',
-        wants = item.other,
-    }
+    local extra = { text = ItemName(want) or ('Item ' .. want.id), wants = item.other }
+    if not link then
+        extra.state = 'later'
+    elseif not on.embellished then
+        extra.state = 'missing'
+    elseif on.embellishment and on.embellishment.id == want.id then
+        extra.state = 'done'
+    elseif not CanIdentify(want.id) then
+        extra.state = 'unsure'
+    else
+        extra.state = 'other'
+        extra.has = on.embellishment and ItemName(on.embellishment)
+    end
+    return extra
 end
 
 -- Which kind of place an item comes from, and its name.

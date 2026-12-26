@@ -104,11 +104,13 @@ local function ExtraText(extra, color)
         return 'Missing: ' .. extra.text .. (extra.noSocket and ' (needs a socket)' or ''), COLORS.missing
     elseif extra.state == 'other' then
         return extra.text .. ' (now: ' .. (extra.has or 'something else') .. ')', COLORS.gray
+    elseif extra.state == 'unsure' then
+        return extra.text .. " (can't tell if it is on)", COLORS.gray
     end
     return extra.text, color
 end
 
--- Filled = done, yellow = missing, hollow gray = not owned yet, hollow accent = something else on it
+-- Filled = done, yellow = missing, hollow gray = not owned yet or unsure, hollow accent = something else on it
 local function PaintDot(dot, extra)
     dot:SetShown(extra ~= nil)
     if not extra then
@@ -117,7 +119,7 @@ local function PaintDot(dot, extra)
     local r, g, b = ns.Accent()
     if extra.state == 'missing' then
         r, g, b = unpack(COLORS.missing)
-    elseif extra.state == 'later' then
+    elseif extra.state == 'later' or extra.state == 'unsure' then
         r, g, b = unpack(COLORS.dim)
     end
     local filled = extra.state == 'done' or extra.state == 'missing'
@@ -337,16 +339,20 @@ local function BuildSheet(parent)
                 frame.lines[2]:SetText(row.slot .. '  ·  ' .. PlaceText(row))
                 Color(frame.lines[2], COLORS.gray)
 
-                -- What is missing comes first, since the line may be cut off
-                local texts, others = {}, {}
+                -- What is missing comes first, then what is wrong, since the line may be cut off
+                local texts, wrong, others = {}, {}, {}
                 for _, key in ipairs({ 'enchant', 'gem', 'embellishment' }) do
                     if row[key] then
-                        table.insert(row[key].state == 'missing' and texts or others, (ExtraText(row[key])))
+                        local state = row[key].state
+                        local group = state == 'missing' and texts or state == 'other' and wrong or others
+                        table.insert(group, (ExtraText(row[key])))
                     end
                 end
-                Color(frame.lines[3], #texts > 0 and COLORS.missing or COLORS.enchant)
-                for _, text in ipairs(others) do
-                    table.insert(texts, text)
+                Color(frame.lines[3], #texts > 0 and COLORS.missing or #wrong > 0 and COLORS.gray or COLORS.enchant)
+                for _, group in ipairs({ wrong, others }) do
+                    for _, text in ipairs(group) do
+                        table.insert(texts, text)
+                    end
                 end
                 frame.lines[3]:SetText(table.concat(texts, ' + '))
             end
@@ -417,9 +423,9 @@ local function BuildTable(parent)
                     Color(cells[3], COLORS.gray)
                 end
                 -- An item can have both; the one that needs something wins
-                local extra = row.enchant or row.embellishment
-                if row.embellishment and row.embellishment.state == 'missing' then
-                    extra = row.embellishment
+                local extra, other = row.enchant or row.embellishment, row.embellishment
+                if other and (other.state == 'missing' or other.state == 'other' and extra.state ~= 'missing') then
+                    extra = other
                 end
                 local text, color = ExtraText(extra, COLORS.enchant)
                 cells[4]:SetText(text)
