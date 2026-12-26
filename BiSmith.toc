@@ -30,6 +30,7 @@ Journal.lua
 Skin.lua
 Tooltip.lua
 Window.lua
+Alerts.lua
 Options.lua
 Minimap.lua
 Core.lua

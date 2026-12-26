@@ -16,7 +16,7 @@ local COSMETIC = {}
 for name in ([[SetFrameLevel SetFrameStrata SetToplevel SetClampedToScreen EnableMouse SetMovable
     RegisterForDrag StartMoving StopMovingOrSizing SetAllPoints SetTexCoord SetHorizTile SetVertTile
     SetGradient SetDesaturated SetJustifyH SetWordWrap SetFontObject SetMultiLine SetAutoFocus SetFocus
-    SetScrollChild SetAtlas Raise SetAlpha SetHighlightTexture LockHighlight UnlockHighlight]]):gmatch("%S+") do COSMETIC[name] = true end
+    SetScrollChild SetAtlas Raise SetAlpha SetInsertMode SetTimeVisible SetFadeDuration SetHighlightTexture LockHighlight UnlockHighlight]]):gmatch("%S+") do COSMETIC[name] = true end
 
 local function newObject(kind, parent)
     local o = { kind = kind, parent = parent, shown = true, scripts = {}, w = 0, h = 0, points = {} }
@@ -61,7 +61,7 @@ function methods:GetTop() return self.top or self.points.TOPLEFT[4] end
 function methods:CreateTexture() return newObject("Texture", self) end
 function methods:CreateFontString() return newObject("FontString", self) end
 function methods:RegisterEvent(e) self.events = self.events or {}; self.events[e] = true end
-function methods:UnregisterEvent(e) self.events[e] = nil end
+function methods:UnregisterEvent(e) if self.events then self.events[e] = nil end end
 
 function templates.ButtonFrameTemplate(f)
     for _, k in ipairs({ "NineSlice", "PortraitContainer", "TitleContainer", "CloseButton", "Inset" }) do
@@ -117,8 +117,8 @@ UISpecialFrames, SlashCmdList = {}, {}
 Minimap = newObject("Frame"); Minimap.w, Minimap.h = 140, 140
 cursor = { 0, 0 }
 function GetCursorPosition() return unpack(cursor) end
-SOUNDKIT = { IG_MAINMENU_OPTION_CHECKBOX_ON = 856 }
-function PlaySound(id) assert(id) end
+SOUNDKIT = { IG_MAINMENU_OPTION_CHECKBOX_ON = 856, UI_EPICLOOT_TOAST = 31578 }
+function PlaySound(id) assert(id); if sounds then table.insert(sounds, id) end end
 C_Timer = { After = function(_, f) timers[#timers + 1] = f end }
 function runTimers(times)
     for _ = 1, times or 1 do local t = timers; timers = {}; for _, f in ipairs(t) do f() end end
@@ -166,7 +166,7 @@ C_Item = {
     DoesItemExistByID = function(i) return not unknownItems[i] end,
 }
 C_Spell = { GetSpellName = function() end }
-C_TooltipInfo = { GetHyperlink = function(l)
+C_TooltipInfo = { GetLootRollItem = function(r) return rolls[r] end, GetHyperlink = function(l)
     local name = enchants[tonumber(l:match("item:%d+:(%d+)"))]
     local lines = { { type = 0, leftText = "Item" } }
     if name then lines[2] = { type = 15, leftText = "|cff00ff00Enchanted: " .. name .. " |A:Tier3:17:17|a|r" } end
@@ -212,6 +212,15 @@ function EJ_GetEncounterInfo(e) return ({ "Nek'zali", "Ula'tek", "Merektha", "Za
 C_EncounterJournal = { GetSlotFilter = function() return journal.slot end, SetSlotFilter = function(s) journal.slot = s end,
     ResetSlotFilter = function() journal.slot = 15 end,
     GetLootInfoByIndex = function(i) return loot[journal.instance][i] end }
+
+-- Item tooltips anywhere, loot messages and loot rolls
+Enum.TooltipDataType = { Item = 0 }
+TooltipDataProcessor = { AddTooltipPostCall = function(kind, f) assert(kind == 0); TooltipDataProcessor.item = f end }
+LOOT_ITEM_SELF, LOOT_ITEM_PUSHED_SELF, LOOT_ITEM_BONUS_ROLL_SELF = "You receive loot: %s.", "You receive item: %s.", "You receive bonus loot: %s."
+function methods:AddMessage(t) self.messages = self.messages or {}; table.insert(self.messages, t) end
+function methods:IsForbidden() return self.forbidden or false end
+printed, rolls, sounds = {}, {}, {}
+function print(t) table.insert(printed, t) end
 function globalNames() local t = {}; for k in pairs(_G) do t[k] = true end; return t end
 '''
 

@@ -35,10 +35,17 @@ events:SetScript('OnEvent', function(self, event, name)
         ns.db.characters = ns.db.characters or {}
         -- The angle is in degrees, counterclockwise from the right
         ns.db.minimap = ns.db.minimap or { shown = true, angle = 230 }
+        if ns.db.tooltipLine == nil then
+            ns.db.tooltipLine = true
+        end
+        if ns.db.dropAlerts == nil then
+            ns.db.dropAlerts = true
+        end
         for _, other in ipairs(EVENTS) do
             self:RegisterEvent(other)
         end
         ns.CreateMinimapButton()
+        ns.UpdateDropAlerts()
     end
 end)
 
