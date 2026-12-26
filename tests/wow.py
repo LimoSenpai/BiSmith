@@ -144,7 +144,8 @@ function geterrorhandler() return error end
 
 -- The player: a Marksmanship Hunter
 class, spec, combat = "HUNTER", 254, false
-function UnitClass() return class, class end
+-- The game returns three values, and its own functions refuse arguments they don't know
+function UnitClass() return "Hunter", class, 3 end
 function UnitGUID() return "Player-1" end
 level = 90
 function UnitLevel() return level end
@@ -153,7 +154,10 @@ function InCombatLockdown() return combat end
 function IsModifiedClick() return modified or false end
 function HandleModifiedItemClick(l) chatLink = l end
 C_SpecializationInfo = { GetSpecialization = function() return spec and 1 end, GetSpecializationInfo = function() return spec end }
-C_ClassColor = { GetClassColor = function() return CreateColor(0.67, 0.83, 0.45) end }
+C_ClassColor = { GetClassColor = function(...)
+    assert(select("#", ...) == 1 and ... == class, "GetClassColor takes only the class name")
+    return CreateColor(0.67, 0.83, 0.45)
+end }
 ITEM_QUALITY_COLORS = { [4] = { r = 0.64, g = 0.21, b = 0.93 } }
 INVSLOT_FIRST_EQUIPPED, INVSLOT_LAST_EQUIPPED, NUM_TOTAL_EQUIPPED_BAG_SLOTS = 1, 19, 5
 Enum = { ItemClass = { Weapon = 2, Armor = 4 }, TooltipDataLineType = { ItemEnchantmentPermanent = 15 } }
