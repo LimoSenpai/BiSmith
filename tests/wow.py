@@ -198,7 +198,20 @@ function EJ_SelectTier(t) journal.tier = t end
 function EJ_GetInstanceByIndex(i, isRaid) local x = tiers[journal.tier][isRaid][i]; if x then return x[1], x[2] end end
 function EJ_SelectInstance(i) journal.instance = i end
 function EJ_SelectEncounter(e) journal.encounter = e end
-function EJ_IsValidInstanceDifficulty() return true end
+invalidDifficulty = {}
+function EJ_IsValidInstanceDifficulty(d) assert(journal.instance); return not invalidDifficulty[d] end
+-- Blizzard's window is loaded on demand. "opened" is what it was last asked to show.
+C_AddOns = { LoadAddOn = function(name)
+    assert(name == "Blizzard_EncounterJournal")
+    EncounterJournal = CreateFrame("Frame"); EncounterJournal.shown = false
+    function EncounterJournal_OpenJournal(difficulty, instance, encounter, section, creature, item, tier)
+        assert(not combat, "blocked in combat")
+        opened = { difficulty = difficulty, instance = instance, encounter = encounter, item = item, tier = tier }
+        EncounterJournal:Show()
+    end
+end }
+ERR_NOT_IN_COMBAT = "You can't do that while in combat"
+UIErrorsFrame = { AddMessage = function(_, text) errorText = text end }
 function EJ_GetDifficulty() return journal.difficulty end
 function EJ_SetDifficulty(d) journal.difficulty = d end
 function EJ_GetLootFilter() return journal.class, journal.spec end

@@ -11,6 +11,7 @@ It shows the best gear for your spec, what you already own, where to get the res
 - The cog in the title, or `/bismith options`, opens the options.
 - The three small buttons in the title switch between **Slim list**, **Character sheet** and **Wide table**.
 - **To get** lists what is missing by raid, dungeons and crafted, and what to buy now and later.
+- Click an item to open the boss that drops it in the Adventure Guide. In the slim list, click the selected item.
 - **List** picks a ready-made list: Overall, Raid or Mythic+.
 - **Import** takes a pasted SimulationCraft gear list. Items it does not know are marked, not guessed.
 

@@ -108,7 +108,12 @@ local function PaintDot(dot, extra)
     dot:SetVertexColor(r, g, b)
 end
 
--- A line you can point at (item tooltip) and click (pick it, or link it in chat)
+-- True if a click on this line only picks it. The next click opens the Adventure Guide.
+function ns.PicksFirst(frame)
+    return frame.index ~= nil and frame.index ~= picked
+end
+
+-- A line you can point at (item tooltip) and click (pick it, show its boss, or link it in chat)
 local function RowFrame(parent, height)
     local frame = CreateFrame('Button', nil, parent)
     frame:SetHeight(height)
@@ -124,9 +129,11 @@ local function RowFrame(parent, height)
             if link then
                 HandleModifiedItemClick(link)
             end
-        elseif self.index then
+        elseif ns.PicksFirst(self) then
             picked = self.index
             ns.Refresh()
+        elseif row and row.dropID then
+            ns.OpenJournal(row.dropID)
         end
     end)
     return frame

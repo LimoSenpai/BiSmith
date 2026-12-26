@@ -5,10 +5,10 @@
 -- and does nothing while that window is open or you are in combat.
 local _, ns = ...
 
-local MYTHIC_RAID, MYTHIC_DUNGEON = 16, 23
+local MYTHIC_RAID, MYTHIC_DUNGEON, KEYSTONE_DUNGEON = 16, 23, 8
 local STEP, WAIT, MAX_TRIES = 0.05, 5, 4
 
-local places = {} -- itemID -> { kind, instance, boss }
+local places = {} -- itemID -> { kind, tier, instanceID, instance, encounterID, boss }
 local queue = nil -- The instances left to read
 local running = false
 
@@ -92,7 +92,10 @@ local function ReadInstance(instance)
             elseif not places[loot.itemID] then
                 places[loot.itemID] = {
                     kind = instance.isRaid and 'raid' or 'dungeon',
+                    tier = instance.tier,
+                    instanceID = instance.id,
                     instance = instance.name,
+                    encounterID = loot.encounterID,
                     boss = loot.encounterID and EJ_GetEncounterInfo(loot.encounterID) or nil,
                 }
             end
@@ -132,4 +135,49 @@ function ns.ReadJournal()
         running = true
         C_Timer.After(STEP, Step)
     end
+end
+
+-------------------------------------------------------------------------------
+-- Opening it for the player
+-------------------------------------------------------------------------------
+
+-- The highest difficulty the selected instance has. nil keeps the game's own choice,
+-- for world bosses for example.
+local function BestDifficulty(kind)
+    for _, difficulty in ipairs(kind == 'raid' and { MYTHIC_RAID } or { KEYSTONE_DUNGEON, MYTHIC_DUNGEON }) do
+        if EJ_IsValidInstanceDifficulty(difficulty) then
+            return difficulty
+        end
+    end
+end
+
+-- Shows the boss that drops this item. Does nothing for items the journal does not have.
+function ns.OpenJournal(itemID)
+    local place = places[itemID]
+    if not place then
+        return
+    end
+    -- Addons may not open the game's windows during combat
+    if InCombatLockdown() then
+        UIErrorsFrame:AddMessage(ERR_NOT_IN_COMBAT, 1, 0.1, 0.1)
+        return
+    end
+    if not EncounterJournal then
+        C_AddOns.LoadAddOn('Blizzard_EncounterJournal')
+    end
+    if not EncounterJournal_OpenJournal then
+        return
+    end
+    -- An old dungeon has its current loot only on the season's page
+    EJ_SelectTier(place.tier)
+    EJ_SelectInstance(place.instanceID)
+    EncounterJournal_OpenJournal(
+        BestDifficulty(place.kind),
+        place.instanceID,
+        place.encounterID,
+        nil,
+        nil,
+        itemID,
+        place.tier
+    )
 end
