@@ -213,6 +213,12 @@ function ns.SetAccepted(row, on)
     Accepted()[row.id] = on and row.level or nil
 end
 
+-- Whether you ticked off this item, and a copy with this level is enough for you.
+function ns.IsAccepted(itemID, level)
+    local enough = Accepted()[itemID]
+    return enough ~= nil and level ~= nil and level >= enough
+end
+
 -- Takes the copy with the highest level out of the list. Of equal ones, the first.
 local function TakeBest(links)
     local best, highest
@@ -518,7 +524,7 @@ function ns.BuildRows()
                     row.quality = quality
                     row.icon = C_Item.GetItemIconByID(item.id) or UNKNOWN_ICON
                     row.tooLow, row.level, row.target = ns.TooLow(item, row.link)
-                    if link and row.tooLow and row.level >= (Accepted()[item.id] or math.huge) then
+                    if link and row.tooLow and ns.IsAccepted(item.id, row.level) then
                         row.tooLow, row.accepted = false, true
                     end
                     if not link then

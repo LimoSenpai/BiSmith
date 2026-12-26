@@ -57,6 +57,9 @@ c.do("levels = {}; C_Item.GetDetailedItemLevelInfo = function(l) return levels[l
 g.bags[1] = f"item:{CLOAK}:mine"
 check("no alert if yours is as good", roll(CLOAK) == [])
 c.do(f'levels["item:{CLOAK}:mine"] = 280'); check("an alert if the drop is better", len(roll(CLOAK)) == 1)
+c.do(f'ns.SetAccepted({{ id = {CLOAK}, level = 280 }}, true)')
+check("no alerts for an item you ticked off", roll(CLOAK) == [] and loot(f"You receive loot: {link(CLOAK)}.") == [])
+c.do(f'ns.SetAccepted({{ id = {CLOAK} }}, false)'); check("until you take the tick away", len(roll(CLOAK)) == 1)
 g.bags[1] = f"item:{HEAD}:mine"
 check("a tier piece you have also covers its base", roll(HEAD_FROM) == [])
 g.bags[1] = None

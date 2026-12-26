@@ -24,8 +24,10 @@ local function ListedItem(itemID)
     return source, title
 end
 
--- Whether a drop is on your list, and better than what you have of it.
-local function WantsDrop(itemID, link)
+-- Whether you still want this item: it is on your list, and you have no copy that is good
+-- enough. That is one you ticked off, or, for a drop that is not yours yet, one that is
+-- at least as good as the drop.
+local function StillWants(itemID, link)
     local wanted, ids = 0, { [itemID] = true }
     for _, item in ipairs((ns.CurrentList())) do
         if item.id == itemID or item.catalystFrom == itemID then
@@ -33,11 +35,11 @@ local function WantsDrop(itemID, link)
             ids[item.id] = true
         end
     end
-    local level, owned = C_Item.GetDetailedItemLevelInfo(link), ns.OwnedItems()
+    local level, owned = link and C_Item.GetDetailedItemLevelInfo(link), ns.OwnedItems()
     for id in pairs(ids) do
         for _, have in ipairs(owned[id] or {}) do
             local haveLevel = C_Item.GetDetailedItemLevelInfo(have)
-            if level and haveLevel and haveLevel >= level then
+            if ns.IsAccepted(id, haveLevel) or (level and haveLevel and haveLevel >= level) then
                 wanted = wanted - 1
             end
         end
@@ -101,7 +103,7 @@ local function OnRoll(rollID, tries)
         end
         return
     end
-    if WantsDrop(data.id, data.hyperlink) then
+    if StillWants(data.id, data.hyperlink) then
         local _, link = C_Item.GetItemInfo(data.hyperlink)
         Announce('BiS drop, roll now: ', link or data.hyperlink, '.', data.id)
     end
@@ -125,7 +127,7 @@ local function OnLootMessage(text)
         if text:sub(1, #start) == start then
             local link = text:match('|c.-|Hitem:.-|h.-|h|r') or text:match('|Hitem:.-|h.-|h')
             local id = link and tonumber(link:match('item:(%d+)'))
-            if id and ListedItem(id) then
+            if id and StillWants(id) then
                 Announce('You got a BiS item: ', link, '.', id)
             end
             return
