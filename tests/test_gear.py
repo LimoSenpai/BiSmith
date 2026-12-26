@@ -58,6 +58,30 @@ check("buy now: the chest enchant and the neck gem", [(l["what"], l["where"]) fo
 later = {l["what"]: l["where"] for l in G[3]["lines"]}
 check("buy later puts the same gems together", later.get("Flawless Masterful Garnet x2") == "Waist, Ring", later)
 
+# The best dungeon to run next
+c = Client()
+c.do('ns.Choice().list = "mythicPlus"')
+dungeons = lambda: [g for g in plain(c.do("return (ns.ToGet(ns.BuildRows()))")) if g["title"] == "Mythic+ dungeons"][0]
+heads = lambda: [(l["what"], l["where"]) for l in dungeons()["lines"] if l.get("heading")]
+check("dungeons with the most items come first", heads() == [("Murder Row", "Run next, 5 items"), ("Temple of Sethraliss", "4 items"),
+      ("King's Rest", "2 items"), ("Voidscar Arena", "1 item"), ("Ruby Life Pools", "1 item")], heads())
+check("the group counts items, not headings", dungeons()["note"] == "13 items", dungeons()["note"])
+check("Mythic+ dungeons are the first group", plain(c.do("return (ns.ToGet(ns.BuildRows()))"))[0]["title"] == "Mythic+ dungeons")
+lines = [(l["what"], l["where"]) for l in dungeons()["lines"]]
+check("items name their slot, and the Catalyst", lines[1:3] == [("Jaws of the Skulking Viper", "Shoulder, then Catalyst"), ("Speakeasy Shroud", "Back")], lines[1:3])
+c.do("""for _, item in ipairs(ns.CurrentList()) do
+    if (item.source or ""):find("Murder Row") and item.slot ~= "BACK" then table.insert(bags, "|Hitem:" .. item.id .. "::::::::90:254::::|h[x]|h") end
+end""")
+check("getting items there moves a dungeon down", heads()[0] == ("Temple of Sethraliss", "Run next, 4 items") and ("Murder Row", "1 item") in heads(), heads())
+c.do("""local choice = ns.Choice(); choice.list = "import"; choice.import = {
+    { slot = "HEAD", id = 11, kind = "dungeon", source = "King's Rest" },
+    { slot = "NECK", id = 12, kind = "dungeon", source = "Blinding Vale" },
+    { slot = "BACK", id = 13, kind = "dungeon", source = "Catalyst on the gloves from The Blinding Vale" },
+    { slot = "CHEST", id = 14, kind = "dungeon", source = "Catalyst or Blinding Vale" },
+    { slot = "FEET", id = 15, kind = "dungeon" } }""")
+check("one dungeon written in different ways is one dungeon", heads() == [("Blinding Vale", "Run next, 3 items"),
+      ("King's Rest", "1 item"), ("Unknown dungeon", "1 item")], heads())
+
 # Journal
 c = Client(SETUP + '\njournal.late = 1; EncounterJournal = CreateFrame("Frame"); EncounterJournal.instanceID = 99; EncounterJournal:Hide()')
 g = c.g

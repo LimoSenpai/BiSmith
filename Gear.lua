@@ -368,7 +368,62 @@ local function Extras(rows, state, embellishments)
     return lines
 end
 
+local function ItemCount(count)
+    return count == 1 and '1 item' or (count .. ' items')
+end
+
+-- The dungeon a row comes from. Before the journal is read there is only the guide's text,
+-- such as "Catalyst from Murder Row" or "Murder Row + Catalyst".
+local function DungeonOf(row)
+    local source = row.item.source or ''
+    local catalyst = row.item.catalystFrom ~= nil or source:find('Catalyst') ~= nil
+    if row.instance then
+        return row.instance, catalyst
+    end
+    local name = source:gsub('^Catalyst.- from%s*', ''):gsub('^Catalyst %S+ ', '')
+    name = strtrim((name:gsub('%s*%+?%s*Catalyst$', ''):gsub(' with$', '')))
+    return name ~= '' and name or 'Unknown dungeon', catalyst
+end
+
+-- The dungeon items under a heading for each dungeon, the one with the most items first.
+local function DungeonLines(items)
+    local dungeons, byName = {}, {}
+    for _, line in ipairs(items) do
+        local name, catalyst = DungeonOf(line.row)
+        local key = name:gsub('^The ', '') -- The guides write it both ways
+        local dungeon = byName[key]
+        if not dungeon then
+            dungeon = { name = name, order = #dungeons, lines = {} }
+            byName[key] = dungeon
+            table.insert(dungeons, dungeon)
+        end
+        line.where = line.row.slot .. (catalyst and ', then Catalyst' or '')
+        table.insert(dungeon.lines, line)
+    end
+    table.sort(dungeons, function(a, b)
+        if #a.lines ~= #b.lines then
+            return #a.lines > #b.lines
+        end
+        return a.order < b.order
+    end)
+    local lines = {}
+    for i, dungeon in ipairs(dungeons) do
+        local count = ItemCount(#dungeon.lines)
+        table.insert(lines, {
+            what = dungeon.name,
+            where = i == 1 and ('Run next, ' .. count) or count,
+            heading = true,
+            best = i == 1,
+        })
+        for _, line in ipairs(dungeon.lines) do
+            table.insert(lines, line)
+        end
+    end
+    return lines
+end
+
 -- Groups of lines: { title, note, lines = { { what, where, row } } }
+-- In the dungeon group, each dungeon has a line with heading = true above its items.
 function ns.ToGet(rows)
     local raids, groups = {}, {}
     local others = { dungeon = {}, crafted = {}, world = {}, unknown = {}, unmatched = {} }
@@ -404,13 +459,20 @@ function ns.ToGet(rows)
         end
     end
     Group('World bosses', nil, others.world)
-    Group('Mythic+ dungeons', nil, others.dungeon)
     Group('Crafted', nil, others.crafted)
     Group('Other', nil, others.unknown)
     Group('Not recognized', nil, others.unmatched)
     for _, group in ipairs(groups) do
-        local count = #group.lines == 1 and '1 item' or (#group.lines .. ' items')
+        local count = ItemCount(#group.lines)
         group.note = group.note and (group.note .. ', ' .. count) or count
+    end
+    -- First, because you can run a dungeon at any time
+    if #others.dungeon > 0 then
+        table.insert(groups, 1, {
+            title = 'Mythic+ dungeons',
+            note = ItemCount(#others.dungeon),
+            lines = DungeonLines(others.dungeon),
+        })
     end
     Group('Buy now', 'for gear you own', Extras(rows, 'missing', true))
     -- Embellishments are part of the crafted items above

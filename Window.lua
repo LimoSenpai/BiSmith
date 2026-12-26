@@ -455,7 +455,7 @@ local function BuildToGet(parent)
         local width = View().width - 2 * SIDE - 21
         content:SetWidth(width)
         local used, y = 0, 0
-        local function Add(what, where, whatColor, row, isTitle)
+        local function Add(what, where, whatColor, row, isTitle, indent)
             used = used + 1
             local frame = Line(used)
             frame:SetPoint('TOPLEFT', 0, -y)
@@ -464,7 +464,8 @@ local function BuildToGet(parent)
             frame.row = row
             -- The name gets the space it needs, up to a limit
             frame.where:SetWidth(width * 0.42)
-            frame.what:SetWidth(width * 0.58 - 24)
+            frame.what:SetPoint('LEFT', 8 + (indent or 0), 0)
+            frame.what:SetWidth(width * 0.58 - 24 - (indent or 0))
             frame.what:SetText(what)
             Color(frame.what, whatColor)
             frame.where:SetText(where or '')
@@ -472,13 +473,22 @@ local function BuildToGet(parent)
             frame.what:SetFontObject(isTitle and 'GameFontHighlight' or 'GameFontHighlightSmall')
             frame:Show()
             y = y + (isTitle and 30 or 24)
+            return frame
         end
         for _, group in ipairs(groups) do
             Add(group.title, group.note, COLORS.white, nil, true)
+            local indent = 0
             for _, line in ipairs(group.lines) do
-                local color = line.row and NameColor(line.row)
+                if line.heading then
+                    indent = 12
+                end
+                local color = line.heading and COLORS.white
+                    or line.row and NameColor(line.row)
                     or (group.title == 'Buy now' and COLORS.missing or COLORS.enchant)
-                Add(line.what, line.where, color, line.row)
+                local frame = Add(line.what, line.where, color, line.row, false, line.heading and 0 or indent)
+                if line.best then
+                    frame.where:SetTextColor(ns.Accent())
+                end
             end
         end
         if #groups == 0 then

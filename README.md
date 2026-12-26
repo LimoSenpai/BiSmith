@@ -10,7 +10,7 @@ It shows the best gear for your spec, what you already own, where to get the res
 - The minimap button opens it too. Middle-click it for **To get**, right-click it for the options, and drag it to move it. You can turn it off in the options.
 - The cog in the title, or `/bismith options`, opens the options.
 - The three small buttons in the title switch between **Slim list**, **Character sheet** and **Wide table**.
-- **To get** lists what is missing by raid, dungeons and crafted, and what to buy now and later.
+- **To get** lists what is missing by dungeon, raid and crafted, and what to buy now and later. The dungeon where you still need the most items comes first, marked **Run next**.
 - **List** picks a ready-made list: Overall, Raid or Mythic+.
 - **Import** takes a pasted SimulationCraft gear list. Items it does not know are marked, not guessed.
 

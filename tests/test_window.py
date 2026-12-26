@@ -50,6 +50,13 @@ check("the menu credits Icy Veins", any("Icy Veins" in t for t in g.menu.titles.
 g.menu.radios[3].pick()
 check("picking a list shows it", "Mythic+" in w.list.text and w.pages.table.rows[2].cells[2].text == "Graft of the Domanaar", w.pages.table.rows[2].cells[2].text)
 
+click(w.tabs.get)
+lines = [l for l in w.pages.get.lines.values() if l.shown]
+check("To get starts with the best dungeon, in the accent color", (lines[1].what.text, lines[1].where.text) == ("Murder Row", "Run next, 5 items")
+      and plain(lines[1].where.color) == [0.67, 0.83, 0.45], (lines[1].what.text, lines[1].where.text, plain(lines[1].where.color)))
+check("its items are set in below it", plain(lines[1].what.points.LEFT)[0] == 8 and plain(lines[2].what.points.LEFT)[0] == 20)
+click(w.tabs.gear)
+
 # Import window
 click(w["import"])
 imp = g.BiSmithImport
