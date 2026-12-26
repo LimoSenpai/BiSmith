@@ -144,7 +144,9 @@ function geterrorhandler() return error end
 class, spec, combat = "HUNTER", 254, false
 function UnitClass() return class, class end
 function UnitGUID() return "Player-1" end
-function UnitLevel() return 90 end
+level = 90
+function UnitLevel() return level end
+function GetMaxLevelForPlayerExpansion() return 90 end
 function InCombatLockdown() return combat end
 function IsModifiedClick() return modified or false end
 function HandleModifiedItemClick(l) chatLink = l end
@@ -152,14 +154,15 @@ C_SpecializationInfo = { GetSpecialization = function() return spec and 1 end, G
 C_ClassColor = { GetClassColor = function() return CreateColor(0.67, 0.83, 0.45) end }
 ITEM_QUALITY_COLORS = { [4] = { r = 0.64, g = 0.21, b = 0.93 } }
 INVSLOT_FIRST_EQUIPPED, INVSLOT_LAST_EQUIPPED, NUM_TOTAL_EQUIPPED_BAG_SLOTS = 1, 19, 5
-Enum = { TooltipDataLineType = { ItemEnchantmentPermanent = 15 } }
+Enum = { ItemClass = { Weapon = 2, Armor = 4 }, TooltipDataLineType = { ItemEnchantmentPermanent = 15 } }
 ENCHANTED_TOOLTIP_LINE = "Enchanted: %s"
 
 -- Items: names[id], what you wear and carry, and what each enchant number is called
-names, equipped, bags, enchants, sockets, unknownItems = {}, {}, {}, {}, {}, {}
+names, equipped, bags, enchants, sockets, unknownItems, weapons = {}, {}, {}, {}, {}, {}, {}
 local function id(i) return tonumber(i) or tonumber(tostring(i):match("item:(%d+)")) end
 C_Item = {
     GetItemInfo = function(i) local n = names[id(i)]; if n then return n, "|Hitem:" .. id(i) .. "|h[" .. n .. "]|h", 4 end end,
+    GetItemInfoInstant = function(i) return id(i), "", "", "", 1000 + id(i), weapons[id(i)] and 2 or 4, 0 end,
     GetItemIconByID = function(i) return 1000 + i end,
     GetDetailedItemLevelInfo = function() return 344 end,
     GetItemNumSockets = function(l) return sockets[id(l)] or 1 end,

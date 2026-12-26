@@ -107,6 +107,21 @@ win = s.open()
 check("no spec yet: opens empty, without errors", win["count"].text == "" and "No spec" in win.list.text, win.list.text)
 click(win.list); click(win.tabs.get)
 
+# Worn gear that is not on the list
+s = Client('equipped[3] = "|Hitem:903|h[Old Pads]|h"; sockets[903] = 0; names[903] = "Old Pads"')
+win = s.open()
+check("the footer names it", win.footer.text == "Add now: shoulder enchant", win.footer.text)
+dot = win.pages.slim.rows[3].dots[1]
+check("its slot has a hollow yellow dot", "ring.png" in dot.texture and plain(dot.color)[0] == 1)
+click(win.pages.slim.rows[3])
+check("the details say why", win.pages.slim.details[3].text.endswith("(now: none)"), win.pages.slim.details[3].text)
+for key in ("slim", "sheet", "table"):
+    click(win.views[key]); click(win.tabs.get)
+    line = next(l for l in win.pages.get.lines.values() if l.shown and l.what.text == "Old Pads")
+    line.Fire(line, "OnEnter")
+    check(f"To get lists it with its tooltip in the {key} view", line.where.text == "Shoulder: no enchant" and "903" in s.g.GameTooltip.link)
+    click(win.tabs.gear)
+
 # EllesmereUI
 e = Client(ellesmere=True)
 win = e.open()
