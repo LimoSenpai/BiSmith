@@ -301,7 +301,7 @@ local function BuildSheet(parent)
         frame.border:SetPoint('LEFT', 7, 0)
         frame.icon = Icon(frame, 36)
         frame.icon:SetPoint('CENTER', frame.border)
-        frame.level = frame:CreateFontString(nil, 'OVERLAY', 'NumberFontNormalSmall')
+        frame.level = frame:CreateFontString(nil, 'OVERLAY', 'NumberFontNormal')
         frame.level:SetPoint('BOTTOM', frame.icon, 'BOTTOM', 0, 2)
         frame.lines = {}
         for n = 1, 3 do
