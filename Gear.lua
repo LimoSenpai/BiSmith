@@ -162,6 +162,21 @@ local function CanReach(item, link, target)
         and (listed.currentLevel or 0) <= (mine.maxLevel or 0)
 end
 
+-- What you ticked off yourself, for this character: itemID -> the level that is enough for you
+local function Accepted()
+    local character = UnitGUID('player')
+    local db = ns.db.characters
+    db[character] = db[character] or {}
+    db[character].accepted = db[character].accepted or {}
+    return db[character].accepted
+end
+
+-- Ticks off an item that is too low, or takes the tick away again.
+-- A better copy keeps the tick, a worse one doesn't.
+function ns.SetAccepted(row, on)
+    Accepted()[row.id] = on and row.level or nil
+end
+
 -- Takes the copy with the highest level out of the list. Of equal ones, the first.
 local function TakeBest(links)
     local best, highest
@@ -324,6 +339,7 @@ end
 --   upgrade   yours is too low, but can be upgraded or recrafted
 --   nil       nothing, it is good enough
 -- row.tooLow is true for an item you own below the level of the list, row.target.
+-- row.accepted is true instead if you ticked it off yourself. Then it needs nothing.
 function ns.BuildRows()
     local list, title = ns.CurrentList()
     local owned = OwnedItems()
@@ -347,6 +363,9 @@ function ns.BuildRows()
                     row.quality = quality
                     row.icon = C_Item.GetItemIconByID(item.id) or UNKNOWN_ICON
                     row.tooLow, row.level, row.target = ns.TooLow(item, row.link)
+                    if link and row.tooLow and row.level >= (Accepted()[item.id] or math.huge) then
+                        row.tooLow, row.accepted = false, true
+                    end
                     if not link then
                         row.need = 'get'
                     elseif row.tooLow then

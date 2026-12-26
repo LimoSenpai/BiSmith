@@ -58,6 +58,28 @@ check("sheet: both levels, in yellow", "too low: 250 of 334" in sheet.lines[2].t
 click(w2.views.table)
 cell = w2.pages.table.rows[5].cells[3]
 check("table: the same", cell.text == "Owned, too low: 250 of 334" and plain(cell.color) == [1, 0.76, 0.28], cell.text)
+row = w2.pages.table.rows[5]
+row.Fire(row, "OnEnter")
+check("the tooltip says how to tick it off", c2.g.GameTooltip.lines[1] == "Right-click to tick it off anyway")
+row.Fire(row, "OnMouseUp", "LeftButton")
+check("a left click opens no menu", c2.g.menu is None)
+row.Fire(row, "OnMouseUp", "RightButton")
+box = c2.g.menu.checkbox
+check("a right click offers it, not ticked yet", box.label == "Good enough for me at 250" and not box.isOn())
+box.pick()
+check("ticked off: counts as done", (w2["count"].text, w2.tabs.get.text, cell.text)
+      == ("1 of 15 done", "To get (14)", "Owned, good enough: 250 of 334"), (w2["count"].text, cell.text))
+click(w2.views.slim)
+check("ticked off: the check instead of the arrow", low.check.shown and not low.low.shown)
+c2.do('levelOf = function(l) return l:find("Hitem") and 240 or 334 end'); c2.ns.Refresh()
+check("a worse copy is too low again", low.low.shown)
+c2.do('levelOf = function(l) return l:find("Hitem") and 300 or 334 end'); c2.ns.Refresh()
+check("a better copy keeps the tick", low.check.shown)
+low.Fire(low, "OnMouseUp", "RightButton"); c2.g.menu.checkbox.pick()
+check("the tick can be taken away", low.low.shown and w2["count"].text == "0 of 15 done")
+c2.g.menu = None
+other = w2.pages.slim.rows[1]; other.Fire(other, "OnMouseUp", "RightButton")
+check("items you don't own have no such menu", c2.g.menu is None)
 
 # Menu
 click(w.list)

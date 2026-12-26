@@ -178,9 +178,11 @@ C_Container = { GetContainerNumSlots = function(b) return b == 0 and #bags or 0 
     GetContainerItemLink = function(_, s) return bags[s] end }
 
 -- Menus: remembers the entries, so that a test can pick one
+MenuResponse = { CloseAll = 2 }
 MenuUtil = { CreateContextMenu = function(owner, build)
     menu = { titles = {}, radios = {} }
     build(owner, { CreateTitle = function(_, t) table.insert(menu.titles, t) end, CreateDivider = function() end,
+        CreateCheckbox = function(_, label, isOn, pick) menu.checkbox = { label = label, isOn = isOn, pick = pick } end,
         CreateRadio = function(_, label, isOn, pick) table.insert(menu.radios, { label = label, isOn = isOn, pick = pick }) end })
 end }
 

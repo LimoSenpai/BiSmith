@@ -79,6 +79,9 @@ local function PlaceText(row)
     if row.tooLow then
         return ('Owned, too low: %d of %d'):format(row.level, row.target)
     end
+    if row.accepted then
+        return ('Owned, good enough: %d of %d'):format(row.level, row.target)
+    end
     return row.owned and 'Owned' or row.place
 end
 
@@ -130,6 +133,21 @@ local function RowFrame(parent, height)
         elseif self.index then
             picked = self.index
             ns.Refresh()
+        end
+    end)
+    frame:SetScript('OnMouseUp', function(self, button)
+        local row = self.row
+        if button == 'RightButton' and row and (row.tooLow or row.accepted) then
+            MenuUtil.CreateContextMenu(self, function(_, menu)
+                menu:CreateTitle(row.name)
+                menu:CreateCheckbox(('Good enough for me at %d'):format(row.level), function()
+                    return row.accepted == true
+                end, function()
+                    ns.SetAccepted(row, not row.accepted)
+                    ns.Refresh()
+                    return MenuResponse.CloseAll
+                end)
+            end)
         end
     end)
     return frame
@@ -251,7 +269,7 @@ local function BuildSlim(parent)
         if row then
             lines[1]:SetText(row.name)
             Color(lines[1], NameColor(row))
-            local about = { row.slot, not row.tooLow and row.level and tostring(row.level) or nil }
+            local about = { row.slot, not row.tooLow and not row.accepted and row.level and tostring(row.level) or nil }
             table.insert(about, PlaceText(row))
             lines[2]:SetText(table.concat(about, '  ·  '))
             Color(lines[2], row.tooLow and COLORS.missing or COLORS.gray)

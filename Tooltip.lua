@@ -226,6 +226,10 @@ function ns.ShowItem(frame)
         GameTooltip:Show()
         GameTooltip_ShowCompareItem(GameTooltip)
     end
+    if row.tooLow or row.accepted then
+        GameTooltip:AddLine('Right-click to ' .. (row.tooLow and 'tick it off anyway' or 'take the tick away'), 0.5, 0.5, 0.5)
+        GameTooltip:Show()
+    end
     PlaceTips()
     SizesChanged()
     watcher:Show()
