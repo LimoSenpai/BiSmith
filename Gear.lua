@@ -368,7 +368,52 @@ local function Extras(rows, state, embellishments)
     return lines
 end
 
+local function ItemCount(count)
+    return count == 1 and '1 item' or (count .. ' items')
+end
+
+-- The dungeon a row comes from. Before the journal is read there is only the guide's text,
+-- such as "Catalyst from Murder Row" or "Murder Row + Catalyst".
+local function DungeonOf(row)
+    local source = row.item.source or ''
+    local catalyst = row.item.catalystFrom ~= nil or source:find('Catalyst') ~= nil
+    if row.instance then
+        return row.instance, catalyst
+    end
+    local name = source:gsub('^Catalyst.- from%s*', ''):gsub('^Catalyst %S+ ', '')
+    name = strtrim((name:gsub('%s*%+?%s*Catalyst$', ''):gsub(' with$', '')))
+    return name ~= '' and name or 'Unknown dungeon', catalyst
+end
+
+-- A group for each dungeon, the one with the most items first.
+local function DungeonGroups(items)
+    local groups, byName = {}, {}
+    for _, line in ipairs(items) do
+        local name, catalyst = DungeonOf(line.row)
+        local key = name:gsub('^The ', '') -- The guides write it both ways
+        local group = byName[key]
+        if not group then
+            group = { title = name, page = 'dungeons', order = #groups, lines = {} }
+            byName[key] = group
+            table.insert(groups, group)
+        end
+        line.where = line.row.slot .. (catalyst and ', then Catalyst' or '')
+        table.insert(group.lines, line)
+    end
+    table.sort(groups, function(a, b)
+        if #a.lines ~= #b.lines then
+            return #a.lines > #b.lines
+        end
+        return a.order < b.order
+    end)
+    if groups[1] then
+        groups[1].note, groups[1].best = 'Run next', true
+    end
+    return groups
+end
+
 -- Groups of lines: { title, note, lines = { { what, where, row } } }
+-- "page" is the part of "To get" it belongs to: dungeons, raids, or nil for the rest.
 function ns.ToGet(rows)
     local raids, groups = {}, {}
     local others = { dungeon = {}, crafted = {}, world = {}, unknown = {}, unmatched = {} }
@@ -384,7 +429,7 @@ function ns.ToGet(rows)
             elseif row.kind == 'raid' then
                 local title = row.instance or 'Raid'
                 if not raids[title] then
-                    raids[title] = { title = title, note = 'Raid', lines = {} }
+                    raids[title] = { title = title, note = 'Raid', page = 'raids', lines = {} }
                     table.insert(groups, raids[title])
                 end
                 table.insert(raids[title].lines, line)
@@ -398,18 +443,20 @@ function ns.ToGet(rows)
         end
     end
 
-    local function Group(title, note, lines)
+    local function Group(title, note, lines, page)
         if #lines > 0 then
-            table.insert(groups, { title = title, note = note, lines = lines })
+            table.insert(groups, { title = title, note = note, lines = lines, page = page })
         end
     end
-    Group('World bosses', nil, others.world)
-    Group('Mythic+ dungeons', nil, others.dungeon)
+    Group('World bosses', nil, others.world, 'raids')
+    for _, group in ipairs(DungeonGroups(others.dungeon)) do
+        table.insert(groups, group)
+    end
     Group('Crafted', nil, others.crafted)
     Group('Other', nil, others.unknown)
     Group('Not recognized', nil, others.unmatched)
     for _, group in ipairs(groups) do
-        local count = #group.lines == 1 and '1 item' or (#group.lines .. ' items')
+        local count = ItemCount(#group.lines)
         group.note = group.note and (group.note .. ', ' .. count) or count
     end
     Group('Buy now', 'for gear you own', Extras(rows, 'missing', true))
