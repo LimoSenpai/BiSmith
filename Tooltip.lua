@@ -100,6 +100,7 @@ end
 local function IsOurs()
     return owner ~= nil and GameTooltip:GetOwner() == owner
 end
+ns.IsRowTooltip = IsOurs
 
 -- The game hides some sizes from addons while you fight. Then it can't be calculated with.
 local function Known(...)
