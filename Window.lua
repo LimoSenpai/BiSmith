@@ -14,6 +14,7 @@ local VIEWS = {
 
 local window -- Made when it is first opened
 local rows, picked, tab = {}, 1, 'gear'
+local page -- The part of "To get" you picked. nil: the first one with something in it
 
 local function View()
     for _, view in ipairs(VIEWS) do
@@ -45,6 +46,22 @@ local function Button(parent, label, width, onClick)
     button:SetText(label)
     button:SetScript('OnClick', onClick)
     return ns.Style('buttons', button)
+end
+
+-- A button with a line in the accent color under it, for the open tab
+local function Tab(parent, label, width, height, onClick)
+    local button = Button(parent, label, width, onClick)
+    button:SetHeight(height)
+    local holder = CreateFrame('Frame', nil, button)
+    holder:SetAllPoints()
+    button.line = holder:CreateTexture(nil, 'OVERLAY')
+    button.line:SetPoint('BOTTOMLEFT', 1, 0)
+    button.line:SetPoint('BOTTOMRIGHT', -1, 0)
+    button.line:SetHeight(2)
+    ns.WithAccent(function(r, g, b)
+        button.line:SetColorTexture(r, g, b)
+    end)
+    return button
 end
 
 local function Pane(parent)
@@ -427,11 +444,17 @@ end
 -- To get
 -------------------------------------------------------------------------------
 
+local PAGES = {
+    { key = 'dungeons', label = 'Dungeons', empty = 'Nothing left to get from dungeons.' },
+    { key = 'raids', label = 'Raids', empty = 'Nothing left to get from raids.' },
+    { key = 'other', label = 'Other', empty = 'Nothing to craft or buy.' },
+}
+
 local function BuildToGet(parent)
     local view = CreateFrame('Frame', nil, parent)
     view:SetAllPoints()
     local pane = Pane(view)
-    pane:SetPoint('TOPLEFT', SIDE, -TOP)
+    pane:SetPoint('TOPLEFT', SIDE, -TOP - 26)
     pane:SetPoint('BOTTOMRIGHT', -SIDE, FOOTER)
 
     local scroll = CreateFrame('ScrollFrame', nil, pane, 'ScrollFrameTemplate')
@@ -445,14 +468,48 @@ local function BuildToGet(parent)
     scroll:SetScrollChild(content)
     view.lines = {}
 
+    view.tabs = {}
+    for i, info in ipairs(PAGES) do
+        local button = Tab(view, info.label, 120, 22, function()
+            page = info.key
+            scroll:SetVerticalScroll(0)
+            ns.Refresh()
+        end)
+        button:SetPoint('TOPLEFT', SIDE + (i - 1) * 124, -TOP)
+        view.tabs[info.key] = button
+    end
+
+    -- Names the tabs, and returns the open one
+    local function PaintTabs(groups)
+        local items, filled = {}, {}
+        for _, group in ipairs(groups) do
+            local key = group.page or 'other'
+            filled[key] = true
+            for _, line in ipairs(group.lines) do
+                items[key] = (items[key] or 0) + (line.row and 1 or 0)
+            end
+        end
+        local open
+        for _, info in ipairs(PAGES) do
+            if page == info.key or (not page and not open and filled[info.key]) then
+                open = info
+            end
+        end
+        open = open or PAGES[1]
+        for _, info in ipairs(PAGES) do
+            local button = view.tabs[info.key]
+            button:SetText(('%s (%d)'):format(info.label, items[info.key] or 0))
+            button.line:SetShown(info == open)
+        end
+        return open
+    end
+
     local function Line(i)
         local frame = view.lines[i]
         if not frame then
             frame = RowFrame(content, 24)
             frame.what = Text(frame)
-            frame.what:SetPoint('LEFT', 8, 0)
             frame.where = Text(frame, nil, 'RIGHT')
-            frame.where:SetPoint('RIGHT', -8, 0)
             view.lines[i] = frame
         end
         return frame
@@ -465,31 +522,56 @@ local function BuildToGet(parent)
         local function Add(what, where, whatColor, row, isTitle)
             used = used + 1
             local frame = Line(used)
-            frame:SetPoint('TOPLEFT', 0, -y)
-            frame:SetSize(width, isTitle and 30 or 24)
             frame:EnableMouse(row ~= nil)
             frame.row = row
-            -- The name gets the space it needs, up to a limit
-            frame.where:SetWidth(width * 0.42)
-            frame.what:SetWidth(width * 0.58 - 24)
+            ns.SetFont(frame.what, isTitle and 'GameFontHighlight' or 'GameFontHighlightSmall')
             frame.what:SetText(what)
             Color(frame.what, whatColor)
             frame.where:SetText(where or '')
             Color(frame.where, COLORS.gray)
-            frame.what:SetFontObject(isTitle and 'GameFontHighlight' or 'GameFontHighlightSmall')
+
+            -- Names are never cut off: without room for both, "where" goes on a line below
+            local room = width - 16
+            local whatWidth = math.min(math.ceil(frame.what:GetUnboundedStringWidth()) + 1, room)
+            local whereWidth = math.ceil(frame.where:GetUnboundedStringWidth()) + 1
+            local height = isTitle and 30 or 24
+            frame.what:ClearAllPoints()
+            frame.where:ClearAllPoints()
+            if whatWidth + 10 + whereWidth <= room then
+                frame.what:SetPoint('LEFT', 8, 0)
+                frame.where:SetPoint('RIGHT', -8, 0)
+            else
+                height = height + 14
+                frame.what:SetPoint('TOPLEFT', 8, -6)
+                frame.where:SetPoint('BOTTOMRIGHT', -8, 5)
+            end
+            frame.what:SetWidth(whatWidth)
+            frame.where:SetWidth(math.min(whereWidth, room))
+            frame:SetPoint('TOPLEFT', 0, -y)
+            frame:SetSize(width, height)
             frame:Show()
-            y = y + (isTitle and 30 or 24)
+            y = y + height
         end
+        local open = PaintTabs(groups)
         for _, group in ipairs(groups) do
-            Add(group.title, group.note, COLORS.white, nil, true)
-            for _, line in ipairs(group.lines) do
-                local color = line.row and NameColor(line.row)
-                    or (group.title == 'Buy now' and COLORS.missing or COLORS.enchant)
-                Add(line.what, line.where, color, line.row)
+            if (group.page or 'other') == open.key then
+                Add(group.title, group.note, COLORS.white, nil, true)
+                if group.best then
+                    view.lines[used].where:SetTextColor(ns.Accent())
+                end
+                for _, line in ipairs(group.lines) do
+                    local color = line.row and NameColor(line.row)
+                        or (group.title == 'Buy now' and COLORS.missing or COLORS.enchant)
+                    Add(line.what, line.where, color, line.row)
+                end
             end
         end
-        if #groups == 0 then
-            Add(#rows > 0 and 'You have everything on this list.' or 'There is no list for this spec.', '', COLORS.gray)
+        if #rows == 0 then
+            Add('There is no list for this spec.', '', COLORS.gray)
+        elseif #groups == 0 then
+            Add('You have everything on this list.', '', COLORS.gray)
+        elseif used == 0 then
+            Add(open.empty, '', COLORS.gray)
         end
         for i = used + 1, #view.lines do
             view.lines[i]:Hide()
@@ -690,21 +772,11 @@ local function Build()
     -- Tabs, with a line in the accent color under the open one
     window.tabs = {}
     for i, info in ipairs({ { key = 'gear', label = 'Gear', width = 64 }, { key = 'get', label = 'To get', width = 90 } }) do
-        local button = Button(window, info.label, info.width, function()
+        local button = Tab(window, info.label, info.width, 24, function()
             tab = info.key
             ns.Refresh()
         end)
-        button:SetHeight(24)
         button:SetPoint('TOPLEFT', i == 1 and SIDE or SIDE + 66, -32)
-        local holder = CreateFrame('Frame', nil, button)
-        holder:SetAllPoints()
-        button.line = holder:CreateTexture(nil, 'OVERLAY')
-        button.line:SetPoint('BOTTOMLEFT', 1, 0)
-        button.line:SetPoint('BOTTOMRIGHT', -1, 0)
-        button.line:SetHeight(2)
-        ns.WithAccent(function(r, g, b)
-            button.line:SetColorTexture(r, g, b)
-        end)
         window.tabs[info.key] = button
     end
 
