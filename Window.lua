@@ -556,9 +556,7 @@ local function BuildToGet(parent)
         if not frame then
             frame = RowFrame(content, 24)
             frame.what = Text(frame)
-            frame.what:SetPoint('LEFT', 8, 0)
             frame.where = Text(frame, nil, 'RIGHT')
-            frame.where:SetPoint('RIGHT', -8, 0)
             view.lines[i] = frame
         end
         return frame
@@ -571,20 +569,35 @@ local function BuildToGet(parent)
         local function Add(what, where, whatColor, row, isTitle)
             used = used + 1
             local frame = Line(used)
-            frame:SetPoint('TOPLEFT', 0, -y)
-            frame:SetSize(width, isTitle and 30 or 24)
             frame:EnableMouse(row ~= nil)
             frame.row = row
-            -- The name gets the space it needs, up to a limit
-            frame.where:SetWidth(width * 0.42)
-            frame.what:SetWidth(width * 0.58 - 24)
+            ns.SetFont(frame.what, isTitle and 'GameFontHighlight' or 'GameFontHighlightSmall')
             frame.what:SetText(what)
             Color(frame.what, whatColor)
             frame.where:SetText(where or '')
             Color(frame.where, COLORS.gray)
-            frame.what:SetFontObject(isTitle and 'GameFontHighlight' or 'GameFontHighlightSmall')
+
+            -- Names are never cut off: without room for both, "where" goes on a line below
+            local room = width - 16
+            local whatWidth = math.min(math.ceil(frame.what:GetUnboundedStringWidth()) + 1, room)
+            local whereWidth = math.ceil(frame.where:GetUnboundedStringWidth()) + 1
+            local height = isTitle and 30 or 24
+            frame.what:ClearAllPoints()
+            frame.where:ClearAllPoints()
+            if whatWidth + 10 + whereWidth <= room then
+                frame.what:SetPoint('LEFT', 8, 0)
+                frame.where:SetPoint('RIGHT', -8, 0)
+            else
+                height = height + 14
+                frame.what:SetPoint('TOPLEFT', 8, -6)
+                frame.where:SetPoint('BOTTOMRIGHT', -8, 5)
+            end
+            frame.what:SetWidth(whatWidth)
+            frame.where:SetWidth(math.min(whereWidth, room))
+            frame:SetPoint('TOPLEFT', 0, -y)
+            frame:SetSize(width, height)
             frame:Show()
-            y = y + (isTitle and 30 or 24)
+            y = y + height
         end
         local open = PaintTabs(groups)
         for _, group in ipairs(groups) do

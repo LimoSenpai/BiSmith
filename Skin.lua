@@ -112,6 +112,14 @@ function paint.text(text)
     S.Font(text)
 end
 
+-- A font object brings the game's font back, so EUI's has to follow. Set the color after this.
+function ns.SetFont(text, font)
+    text:SetFontObject(font)
+    if S then
+        S.Font(text)
+    end
+end
+
 function paint.buttons(button)
     S.Button(button)
     S.StateButtonLabel(button)

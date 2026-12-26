@@ -49,8 +49,10 @@ g.combat = True
 check("in combat: the game's usual message, nothing opens", click(row) is None and "combat" in g.errorText)
 g.combat = False
 
+click(w.pages.get.tabs.other)
 crafted = find(w.pages.get.lines, lambda r: r.kind == "crafted")
 check("a crafted item: nothing happens, and no hint", click(crafted) is None and hint(crafted) == [])
+click(w.pages.get.tabs.raids)
 tier = find(w.pages.get.lines, lambda r: r.dropID and r.dropID != r.id and ns.JournalPlace(r.dropID))
 check("a tier item opens what you put in the Catalyst", click(tier)["item"] == tier.row.dropID != tier.row.id)
 

@@ -197,6 +197,11 @@ check("without a highest level, the same track is an upgrade", attempt(track.for
 check("but not to a drop above the end of the track", attempt(track.format(9))[0]["need"] == "get")
 r, get = attempt("{ slot = 'WRIST', id = 6, kind = 'crafted', bonus = '3' }, { 1 }")
 check("a crafted item is recrafted", r["need"] == "upgrade" and get == [("Upgrade", "250 of 334, recraft")], get)
+dungeon = "{ slot = 'BACK', id = 7, kind = 'dungeon', source = 'Murder Row', bonus = '3' }, { 1 }"
+r, get = attempt(dungeon)
+check("a dungeon item that is too low counts for that dungeon, levels before the slot", get == [("Murder Row", "250 of 334  ·  Back")], get)
+c.do("ns.SetAccepted(row, true)")
+check("until you tick it off", attempt(dungeon)[1] == [])
 r, get = attempt("{ slot = 'HEAD', id = 5 }, { 1 }")
 check("a list without a level accepts any copy", not r["tooLow"] and "need" not in r, r)
 check("levels that are still loading are never too low", c.do("levelOf = nil; C_Item.GetDetailedItemLevelInfo = function() end; return ns.TooLow(drop(), have(5, 1))")[0] is False)
