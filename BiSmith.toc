@@ -28,6 +28,7 @@ Gear.lua
 SimC.lua
 Journal.lua
 Skin.lua
+Tooltip.lua
 Window.lua
 Options.lua
 Minimap.lua

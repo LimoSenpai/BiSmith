@@ -34,7 +34,7 @@ end
 function methods:RegisterForClicks(...) self.clicks = table.concat({ ... }, " ") end
 function methods:GetParent() return self.parent end
 function methods:GetCenter() return 1000, 800 end
-function methods:GetEffectiveScale() return 0.5 end
+function methods:GetEffectiveScale() return self.scale or 0.5 end
 function methods:Fire(n, ...) if self.scripts[n] then return self.scripts[n](self, ...) end end
 function methods:Show() local was = self.shown; self.shown = true; if not was then self:Fire("OnShow") end end
 function methods:Hide() local was = self.shown; self.shown = false; if was then self:Fire("OnHide") end end
@@ -83,10 +83,35 @@ end
 function ButtonFrameTemplate_HidePortrait() end
 function ButtonFrameTemplate_HideButtonBar() end
 UIParent = newObject("Frame"); UIParent.w, UIParent.h = 2133, 1200
+function hooksecurefunc(object, name, after)
+    local old = object[name]
+    object[name] = function(...) old(...); after(...) end
+end
 GameTooltip = newObject("GameTooltip")
-function GameTooltip:SetOwner() self.lines, self.link = {}, nil end
+GameTooltip.shown = false
+function GameTooltip:SetOwner(owner) self.lines, self.link, self.owner = {}, nil, owner; compare(0) end
+function GameTooltip:GetOwner() return self.owner end
 function GameTooltip:AddLine(t) table.insert(self.lines, t) end
 function GameTooltip:SetHyperlink(l) self.link = l end
+GameTooltip.w, GameTooltip.h = 370, 300
+GameTooltip:HookScript("OnHide", function() compare(0) end)
+-- The "Equipped" boxes. "worn" is how many the item gets: two for rings and trinkets.
+worn, GameTooltip.shoppingTooltips = 1, {}
+for i = 1, 2 do
+    local tip = newObject("GameTooltip", GameTooltip)
+    tip.shown, tip.w, tip.h = false, 400, 380
+    tip.CompareHeader = newObject("Frame", tip); tip.CompareHeader.h = 20
+    GameTooltip.shoppingTooltips[i] = tip
+end
+function compare(count)
+    for i, tip in ipairs(GameTooltip.shoppingTooltips) do tip:SetShown(i <= count) end
+end
+TooltipComparisonManager = { AnchorShoppingTooltips = function()
+    for _, tip in ipairs(GameTooltip.shoppingTooltips) do tip:ClearAllPoints(); tip:SetPoint("TOPRIGHT", GameTooltip, "TOPLEFT", 0, 0) end
+end }
+function GameTooltip_ShowCompareItem(tip)
+    assert(tip == GameTooltip and tip.shown); compare(worn); TooltipComparisonManager:AnchorShoppingTooltips(worn > 0, worn > 1)
+end
 GameTooltip_Hide = function() GameTooltip:Hide() end
 UISpecialFrames, SlashCmdList = {}, {}
 Minimap = newObject("Frame"); Minimap.w, Minimap.h = 140, 140

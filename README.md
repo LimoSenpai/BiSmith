@@ -23,5 +23,5 @@ The ready-made lists are the picks of the gear guides on [Icy Veins](https://www
 ## For the developer
 
 - `python tools/build_lists.py --all --refresh` reads the guides again and writes `Data/`.
-- `python tests/test_gear.py` and `python tests/test_window.py` run the addon in a simulated WoW (`pip install lupa`).
+- `python tests/test_gear.py`, and the other tests in `tests/`, run the addon in a simulated WoW (`pip install lupa`).
 - `python tools/make_media.py` draws the images (`pip install pillow`).
