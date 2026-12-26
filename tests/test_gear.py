@@ -58,6 +58,47 @@ check("buy now: the chest enchant and the neck gem", [(l["what"], l["where"]) fo
 later = {l["what"]: l["where"] for l in G[3]["lines"]}
 check("buy later puts the same gems together", later.get("Flawless Masterful Garnet x2") == "Waist, Ring", later)
 
+# Item level. Bonus numbers 1 to 3 are versions of level 250, 321 and 334; the list asks for 334.
+c = Client(f"""
+levels = {{ [1] = 250, [2] = 321, [3] = 334 }}
+levelOf = function(l) if l:find("Hitem") then return levels[tonumber(l:match(":(%d+)|h"))] end return 334 end
+function have(id, version) return "|Hitem:" .. id .. "::::::::90:254:::1:" .. version .. "|h[x]|h" end
+""")
+c.do("""
+    function try(item, versions, upgrade)
+        upgradeOf, bags = upgrade, {}
+        for i, version in ipairs(versions) do bags[i] = have(item.id, version) end
+        local choice = ns.Choice(); choice.list, choice.import = "import", { item }
+        local rows = ns.BuildRows(); return rows[1], (ns.ToGet(rows))
+    end
+    function drop() return { slot = "HEAD", id = 5, name = "Hat", kind = "raid", source = "Boss", bonus = "3" } end""")
+
+
+def attempt(code):
+    c.do("row, groups = try(" + code + ")")
+    return plain(c.g.row), [(g["title"], g["lines"][0]["where"]) for g in plain(c.g.groups)]
+
+
+r, get = attempt("drop(), { 1 }")
+check("a level 250 copy is owned but too low", r["owned"] and r["tooLow"] and (r["level"], r["target"], r["need"]) == (250, 334, "get"), r)
+check("and still has to be found", get == [("Raid", "250 of 334  ·  Boss")], get)
+r, get = attempt("drop(), { 3 }")
+check("the listed level is good enough", not r["tooLow"] and "need" not in r and get == [], (r, get))
+r, get = attempt("drop(), { 1, 3, 2 }")
+check("the best copy counts", r["level"] == 334 and "need" not in r, r)
+r, get = attempt("drop(), { 2 }, function() return { maxItemLevel = 334 } end")
+check("one that can reach the level is an upgrade", r["need"] == "upgrade" and get == [("Upgrade", "321 of 334")], get)
+r, get = attempt("drop(), { 1 }, function() return { maxItemLevel = 308 } end")
+check("one on a lower track is not", r["need"] == "get", r)
+track = "drop(), {{ 2 }}, function(l) return {{ maxItemLevel = 0, trackString = 'Myth', maxLevel = 6, currentLevel = l:find('Hitem') and 2 or {} }} end"
+check("without a highest level, the same track is an upgrade", attempt(track.format(6))[0]["need"] == "upgrade")
+check("but not to a drop above the end of the track", attempt(track.format(9))[0]["need"] == "get")
+r, get = attempt("{ slot = 'WRIST', id = 6, kind = 'crafted', bonus = '3' }, { 1 }")
+check("a crafted item is recrafted", r["need"] == "upgrade" and get == [("Upgrade", "250 of 334, recraft")], get)
+r, get = attempt("{ slot = 'HEAD', id = 5 }, { 1 }")
+check("a list without a level accepts any copy", not r["tooLow"] and "need" not in r, r)
+check("levels that are still loading are never too low", c.do("levelOf = nil; C_Item.GetDetailedItemLevelInfo = function() end; return ns.TooLow(drop(), have(5, 1))")[0] is False)
+
 # Journal
 c = Client(SETUP + '\njournal.late = 1; EncounterJournal = CreateFrame("Frame"); EncounterJournal.instanceID = 99; EncounterJournal:Hide()')
 g = c.g

@@ -161,7 +161,8 @@ local function id(i) return tonumber(i) or tonumber(tostring(i):match("item:(%d+
 C_Item = {
     GetItemInfo = function(i) local n = names[id(i)]; if n then return n, "|Hitem:" .. id(i) .. "|h[" .. n .. "]|h", 4 end end,
     GetItemIconByID = function(i) return 1000 + i end,
-    GetDetailedItemLevelInfo = function() return 344 end,
+    GetDetailedItemLevelInfo = function(l) return levelOf and levelOf(l) or 344 end,
+    GetItemUpgradeInfo = function(l) return upgradeOf and upgradeOf(l) end,
     GetItemNumSockets = function(l) return sockets[id(l)] or 1 end,
     DoesItemExistByID = function(i) return not unknownItems[i] end,
 }
