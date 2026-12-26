@@ -1,0 +1,789 @@
+-- The window: three views of the same rows, and the "To get" tab.
+local _, ns = ...
+
+local COLORS, MEDIA = ns.COLORS, ns.MEDIA
+local TOP, SIDE, FOOTER = 63, 8, 32 -- Title and buttons, the left and right edge, the line below
+local MAX_ROWS = 16 -- Two weapons
+local LINE_ROWS = 15 -- What the heights below are made for
+
+local VIEWS = {
+    { key = 'slim', label = 'Slim list', icon = 'view-slim.png', width = 384, height = 636, rowHeight = 25 },
+    { key = 'sheet', label = 'Character sheet', icon = 'view-sheet.png', width = 680, height = 585, rowHeight = 58 },
+    { key = 'table', label = 'Wide table', icon = 'view-table.png', width = 920, height = 512, rowHeight = 25 },
+}
+
+local window -- Made when it is first opened
+local rows, picked, tab = {}, 1, 'gear'
+
+local function View()
+    for _, view in ipairs(VIEWS) do
+        if view.key == ns.db.view then
+            return view
+        end
+    end
+    return VIEWS[1]
+end
+
+-------------------------------------------------------------------------------
+-- Small parts
+-------------------------------------------------------------------------------
+
+local function Text(parent, font, justify)
+    local text = parent:CreateFontString(nil, 'ARTWORK', font or 'GameFontHighlightSmall')
+    text:SetJustifyH(justify or 'LEFT')
+    text:SetWordWrap(false)
+    return ns.Style('text', text)
+end
+
+local function Color(text, color)
+    text:SetTextColor(color[1], color[2], color[3])
+end
+
+local function Button(parent, label, width, onClick)
+    local button = CreateFrame('Button', nil, parent, 'UIPanelButtonTemplate')
+    button:SetSize(width, 22)
+    button:SetText(label)
+    button:SetScript('OnClick', onClick)
+    return ns.Style('buttons', button)
+end
+
+local function Pane(parent)
+    local pane = CreateFrame('Frame', nil, parent, 'InsetFrameTemplate')
+    local fill = pane:CreateTexture(nil, 'BACKGROUND', nil, 2)
+    fill:SetColorTexture(0, 0, 0, 0.28)
+    fill:SetAllPoints()
+    return ns.Style('panes', pane)
+end
+
+local function Tooltip(frame, title, line)
+    frame:SetScript('OnEnter', function(self)
+        GameTooltip:SetOwner(self, 'ANCHOR_BOTTOMRIGHT')
+        GameTooltip:SetText(title, 1, 1, 1)
+        if line then
+            GameTooltip:AddLine(line, nil, nil, nil, true)
+        end
+        GameTooltip:Show()
+    end)
+    frame:SetScript('OnLeave', GameTooltip_Hide)
+end
+
+local function NameColor(row)
+    if row.unmatched then
+        return COLORS.error
+    end
+    local color = row.quality and ITEM_QUALITY_COLORS[row.quality]
+    return color and { color.r, color.g, color.b } or COLORS.white
+end
+
+local function PlaceText(row)
+    return row.owned and 'Owned' or row.place
+end
+
+-- "Missing: x" and so on, and its color
+local function ExtraText(extra, color)
+    if not extra then
+        return '', COLORS.gray
+    elseif extra.state == 'missing' then
+        return 'Missing: ' .. extra.text .. (extra.noSocket and ' (needs a socket)' or ''), COLORS.missing
+    elseif extra.state == 'other' then
+        return extra.text .. ' (now: ' .. (extra.has or 'something else') .. ')', COLORS.gray
+    end
+    return extra.text, color
+end
+
+-- Filled = done, yellow = missing, hollow gray = not owned yet, hollow accent = something else on it
+local function PaintDot(dot, extra)
+    dot:SetShown(extra ~= nil)
+    if not extra then
+        return
+    end
+    local r, g, b = ns.Accent()
+    if extra.state == 'missing' then
+        r, g, b = unpack(COLORS.missing)
+    elseif extra.state == 'later' then
+        r, g, b = unpack(COLORS.dim)
+    end
+    local filled = extra.state == 'done' or extra.state == 'missing'
+    dot:SetTexture(MEDIA .. (filled and 'dot.png' or 'ring.png'))
+    dot:SetVertexColor(r, g, b)
+end
+
+local function ShowItem(frame)
+    local row = frame.row
+    if not row then
+        return
+    end
+    GameTooltip:SetOwner(frame, 'ANCHOR_RIGHT')
+    if row.unmatched then
+        GameTooltip:SetText(row.name, 1, 1, 1)
+        GameTooltip:AddLine('BiSmith found no item with exactly this name, and does not guess.', nil, nil, nil, true)
+    else
+        GameTooltip:SetHyperlink(row.link)
+    end
+    GameTooltip:Show()
+end
+
+-- A line you can point at (item tooltip) and click (pick it, or link it in chat)
+local function RowFrame(parent, height)
+    local frame = CreateFrame('Button', nil, parent)
+    frame:SetHeight(height)
+    local hover = frame:CreateTexture(nil, 'HIGHLIGHT')
+    hover:SetColorTexture(1, 1, 1, 0.08)
+    hover:SetAllPoints()
+    frame:SetScript('OnEnter', ShowItem)
+    frame:SetScript('OnLeave', GameTooltip_Hide)
+    frame:SetScript('OnClick', function(self)
+        local row = self.row
+        if row and not row.unmatched and IsModifiedClick() then
+            local _, link = C_Item.GetItemInfo(row.link)
+            if link then
+                HandleModifiedItemClick(link)
+            end
+        elseif self.index then
+            picked = self.index
+            ns.Refresh()
+        end
+    end)
+    return frame
+end
+
+local function Icon(parent, size)
+    local icon = parent:CreateTexture(nil, 'ARTWORK')
+    icon:SetSize(size, size)
+    icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
+    return icon
+end
+
+local function Header(pane, columns)
+    for _, column in ipairs(columns) do
+        local text = Text(pane, 'GameFontHighlightSmall', column.justify)
+        text:SetPoint('TOPLEFT', column.x, -8)
+        text:SetWidth(column.width)
+        text:SetText(column.label)
+        Color(text, COLORS.gray)
+    end
+    local line = pane:CreateTexture(nil, 'ARTWORK')
+    line:SetColorTexture(1, 1, 1, 0.12)
+    line:SetPoint('TOPLEFT', 1, -27)
+    line:SetPoint('TOPRIGHT', -1, -27)
+    line:SetHeight(1)
+end
+
+-------------------------------------------------------------------------------
+-- Slim list
+-------------------------------------------------------------------------------
+
+local function BuildSlim(parent)
+    local view = CreateFrame('Frame', nil, parent)
+    view:SetAllPoints()
+
+    local details = Pane(view)
+    details:SetPoint('BOTTOMLEFT', SIDE, FOOTER)
+    details:SetPoint('BOTTOMRIGHT', -SIDE, FOOTER)
+    details:SetHeight(104)
+    local lines = {}
+    for i = 1, 5 do
+        lines[i] = Text(details, i == 1 and 'GameFontHighlight')
+        lines[i]:SetPoint('TOPLEFT', 8, -8 - (i - 1) * 18)
+        lines[i]:SetPoint('RIGHT', -8, 0)
+    end
+    view.details = lines
+
+    local pane = Pane(view)
+    pane:SetPoint('TOPLEFT', SIDE, -TOP)
+    pane:SetPoint('BOTTOMRIGHT', details, 'TOPRIGHT', 0, 6)
+    local inner = 384 - 2 * SIDE
+    local columns = { { label = 'Item', x = 8, width = 150 } }
+    for i, label in ipairs({ 'Ench', 'Gem', 'Emb' }) do
+        columns[i + 1] = { label = label, x = inner - 8 - (4 - i) * 36 + 4, width = 32, justify = 'CENTER' }
+    end
+    Header(pane, columns)
+
+    view.rows = {}
+    for i = 1, MAX_ROWS do
+        local frame = RowFrame(pane, 25)
+        frame:SetPoint('TOPLEFT', 1, -32 - (i - 1) * 25)
+        frame:SetPoint('RIGHT', -1, 0)
+        frame.index = i
+        frame.selected = frame:CreateTexture(nil, 'BACKGROUND', nil, 3)
+        frame.selected:SetAllPoints()
+        ns.WithAccent(function(r, g, b)
+            frame.selected:SetColorTexture(r, g, b, 0.15)
+        end)
+        frame.check = frame:CreateTexture(nil, 'ARTWORK')
+        frame.check:SetAtlas('common-icon-checkmark')
+        frame.check:SetDesaturated(true)
+        frame.check:SetSize(12, 12)
+        frame.check:SetPoint('LEFT', 7, 0)
+        ns.WithAccent(function(r, g, b)
+            frame.check:SetVertexColor(r, g, b)
+        end)
+        frame.icon = Icon(frame, 18)
+        frame.icon:SetPoint('LEFT', 23, 0)
+        frame.name = Text(frame)
+        frame.name:SetPoint('LEFT', 46, 0)
+        frame.name:SetPoint('RIGHT', -120, 0)
+        frame.dots = {}
+        for n, column in ipairs({ columns[2], columns[3], columns[4] }) do
+            local dot = frame:CreateTexture(nil, 'ARTWORK')
+            dot:SetSize(10, 10)
+            dot:SetPoint('CENTER', frame, 'LEFT', column.x + column.width / 2 - 1, 0)
+            frame.dots[n] = dot
+        end
+        view.rows[i] = frame
+    end
+
+    function view.Paint()
+        for i, frame in ipairs(view.rows) do
+            local row = rows[i]
+            frame.row = row
+            frame:SetShown(row ~= nil)
+            if row then
+                frame.selected:SetShown(i == picked)
+                frame.check:SetShown(row.owned)
+                frame.icon:SetTexture(row.icon)
+                frame.icon:SetDesaturated(not row.owned)
+                frame.name:SetText(row.name)
+                Color(frame.name, NameColor(row))
+                PaintDot(frame.dots[1], row.enchant)
+                PaintDot(frame.dots[2], row.gem)
+                PaintDot(frame.dots[3], row.embellishment)
+            end
+        end
+        local row = rows[picked]
+        for _, line in ipairs(lines) do
+            line:SetText('')
+        end
+        if row then
+            lines[1]:SetText(row.name)
+            Color(lines[1], NameColor(row))
+            local about = { row.slot, row.level and tostring(row.level) or nil }
+            table.insert(about, PlaceText(row))
+            lines[2]:SetText(table.concat(about, '  ·  '))
+            Color(lines[2], COLORS.gray)
+            local n = 3
+            for _, extra in ipairs({
+                { row.enchant, COLORS.enchant },
+                { row.gem, COLORS.gem },
+                { row.embellishment, COLORS.enchant },
+            }) do
+                if extra[1] then
+                    local text, color = ExtraText(extra[1], extra[2])
+                    lines[n]:SetText(text)
+                    Color(lines[n], color)
+                    n = n + 1
+                end
+            end
+        end
+    end
+    return view
+end
+
+-------------------------------------------------------------------------------
+-- Character sheet
+-------------------------------------------------------------------------------
+
+local function BuildSheet(parent)
+    local view = CreateFrame('Frame', nil, parent)
+    view:SetAllPoints()
+    local pane = Pane(view)
+    pane:SetPoint('TOPLEFT', SIDE, -TOP)
+    pane:SetPoint('BOTTOMRIGHT', -SIDE, FOOTER)
+
+    view.rows = {}
+    for i = 1, MAX_ROWS do
+        local column = i > 8 and 1 or 0
+        local frame = RowFrame(pane, 58)
+        frame:SetWidth(330)
+        frame:SetPoint('TOPLEFT', 1 + column * 331, -7 - ((i - 1) % 8) * 58)
+        frame.border = frame:CreateTexture(nil, 'BACKGROUND', nil, 3)
+        frame.border:SetSize(38, 38)
+        frame.border:SetPoint('LEFT', 7, 0)
+        frame.icon = Icon(frame, 36)
+        frame.icon:SetPoint('CENTER', frame.border)
+        frame.level = frame:CreateFontString(nil, 'OVERLAY', 'NumberFontNormalSmall')
+        frame.level:SetPoint('BOTTOM', frame.icon, 'BOTTOM', 0, 2)
+        frame.lines = {}
+        for n = 1, 3 do
+            local line = Text(frame, n == 1 and 'GameFontHighlight')
+            line:SetPoint('TOPLEFT', 54, -5 - (n - 1) * 17)
+            line:SetPoint('RIGHT', -8, 0)
+            frame.lines[n] = line
+        end
+        view.rows[i] = frame
+    end
+
+    function view.Paint()
+        local r, g, b = ns.Accent()
+        for i, frame in ipairs(view.rows) do
+            local row = rows[i]
+            frame.row = row
+            frame:SetShown(row ~= nil)
+            if row then
+                if row.owned then
+                    frame.border:SetColorTexture(r, g, b)
+                    frame.level:SetTextColor(r, g, b)
+                else
+                    frame.border:SetColorTexture(0.2, 0.2, 0.2)
+                    frame.level:SetTextColor(1, 1, 1)
+                end
+                frame.icon:SetTexture(row.icon)
+                frame.icon:SetDesaturated(not row.owned)
+                frame.level:SetText(row.level or '')
+                frame.lines[1]:SetText(row.name)
+                Color(frame.lines[1], NameColor(row))
+                frame.lines[2]:SetText(row.slot .. '  ·  ' .. PlaceText(row))
+                Color(frame.lines[2], COLORS.gray)
+
+                -- What is missing comes first, since the line may be cut off
+                local texts, others = {}, {}
+                for _, key in ipairs({ 'enchant', 'gem', 'embellishment' }) do
+                    if row[key] then
+                        table.insert(row[key].state == 'missing' and texts or others, (ExtraText(row[key])))
+                    end
+                end
+                Color(frame.lines[3], #texts > 0 and COLORS.missing or COLORS.enchant)
+                for _, text in ipairs(others) do
+                    table.insert(texts, text)
+                end
+                frame.lines[3]:SetText(table.concat(texts, ' + '))
+            end
+        end
+    end
+    return view
+end
+
+-------------------------------------------------------------------------------
+-- Wide table
+-------------------------------------------------------------------------------
+
+local function BuildTable(parent)
+    local view = CreateFrame('Frame', nil, parent)
+    view:SetAllPoints()
+    local pane = Pane(view)
+    pane:SetPoint('TOPLEFT', SIDE, -TOP)
+    pane:SetPoint('BOTTOMRIGHT', -SIDE, FOOTER)
+    local columns = {
+        { label = 'Slot', x = 8, width = 56 },
+        { label = 'Item', x = 74, width = 226 },
+        { label = 'Where', x = 310, width = 144 },
+        { label = 'Enchant or embellishment', x = 464, width = 206 },
+        { label = 'Gem', x = 680, width = 216 },
+    }
+    Header(pane, columns)
+
+    view.rows = {}
+    for i = 1, MAX_ROWS do
+        local frame = RowFrame(pane, 25)
+        frame:SetPoint('TOPLEFT', 0, -32 - (i - 1) * 25)
+        frame:SetPoint('RIGHT', 0, 0)
+        frame.cells = {}
+        for n, column in ipairs(columns) do
+            local cell = Text(frame)
+            local indent = n == 2 and 24 or 0
+            cell:SetPoint('LEFT', column.x + indent, 0)
+            cell:SetWidth(column.width - indent - (n == 2 and 30 or 0))
+            frame.cells[n] = cell
+        end
+        frame.icon = Icon(frame, 18)
+        frame.icon:SetPoint('LEFT', 74, 0)
+        frame.level = Text(frame, nil, 'RIGHT')
+        frame.level:SetPoint('LEFT', 272, 0)
+        frame.level:SetWidth(28)
+        view.rows[i] = frame
+    end
+
+    function view.Paint()
+        for i, frame in ipairs(view.rows) do
+            local row = rows[i]
+            frame.row = row
+            frame:SetShown(row ~= nil)
+            if row then
+                local cells = frame.cells
+                frame.icon:SetTexture(row.icon)
+                frame.icon:SetDesaturated(not row.owned)
+                cells[1]:SetText(row.slot)
+                Color(cells[1], COLORS.gray)
+                cells[2]:SetText(row.name)
+                Color(cells[2], NameColor(row))
+                frame.level:SetText(row.level or '')
+                Color(frame.level, COLORS.gray)
+                cells[3]:SetText(PlaceText(row))
+                if row.owned then
+                    cells[3]:SetTextColor(ns.Accent())
+                else
+                    Color(cells[3], COLORS.gray)
+                end
+                -- An item can have both; the one that needs something wins
+                local extra = row.enchant or row.embellishment
+                if row.embellishment and row.embellishment.state == 'missing' then
+                    extra = row.embellishment
+                end
+                local text, color = ExtraText(extra, COLORS.enchant)
+                cells[4]:SetText(text)
+                Color(cells[4], color)
+                text, color = ExtraText(row.gem, COLORS.gem)
+                cells[5]:SetText(text)
+                Color(cells[5], color)
+            end
+        end
+    end
+    return view
+end
+
+-------------------------------------------------------------------------------
+-- To get
+-------------------------------------------------------------------------------
+
+local function BuildToGet(parent)
+    local view = CreateFrame('Frame', nil, parent)
+    view:SetAllPoints()
+    local pane = Pane(view)
+    pane:SetPoint('TOPLEFT', SIDE, -TOP)
+    pane:SetPoint('BOTTOMRIGHT', -SIDE, FOOTER)
+
+    local scroll = CreateFrame('ScrollFrame', nil, pane, 'ScrollFrameTemplate')
+    scroll:SetPoint('TOPLEFT', 1, -4)
+    scroll:SetPoint('BOTTOMRIGHT', -20, 4)
+    if scroll.ScrollBar then
+        ns.Style('scrollBars', scroll.ScrollBar)
+    end
+    local content = CreateFrame('Frame', nil, scroll)
+    content:SetSize(1, 1)
+    scroll:SetScrollChild(content)
+    view.lines = {}
+
+    local function Line(i)
+        local frame = view.lines[i]
+        if not frame then
+            frame = RowFrame(content, 24)
+            frame.what = Text(frame)
+            frame.what:SetPoint('LEFT', 8, 0)
+            frame.where = Text(frame, nil, 'RIGHT')
+            frame.where:SetPoint('RIGHT', -8, 0)
+            view.lines[i] = frame
+        end
+        return frame
+    end
+
+    function view.Paint(groups)
+        local width = View().width - 2 * SIDE - 21
+        content:SetWidth(width)
+        local used, y = 0, 0
+        local function Add(what, where, whatColor, row, isTitle)
+            used = used + 1
+            local frame = Line(used)
+            frame:SetPoint('TOPLEFT', 0, -y)
+            frame:SetSize(width, isTitle and 30 or 24)
+            frame:EnableMouse(row ~= nil)
+            frame.row = row
+            -- The name gets the space it needs, up to a limit
+            frame.where:SetWidth(width * 0.42)
+            frame.what:SetWidth(width * 0.58 - 24)
+            frame.what:SetText(what)
+            Color(frame.what, whatColor)
+            frame.where:SetText(where or '')
+            Color(frame.where, COLORS.gray)
+            frame.what:SetFontObject(isTitle and 'GameFontHighlight' or 'GameFontHighlightSmall')
+            frame:Show()
+            y = y + (isTitle and 30 or 24)
+        end
+        for _, group in ipairs(groups) do
+            Add(group.title, group.note, COLORS.white, nil, true)
+            for _, line in ipairs(group.lines) do
+                local color = line.row and NameColor(line.row)
+                    or (group.title == 'Buy now' and COLORS.missing or COLORS.enchant)
+                Add(line.what, line.where, color, line.row)
+            end
+        end
+        if #groups == 0 then
+            Add(#rows > 0 and 'You have everything on this list.' or 'There is no list for this spec.', '', COLORS.gray)
+        end
+        for i = used + 1, #view.lines do
+            view.lines[i]:Hide()
+        end
+        content:SetHeight(math.max(y, 1))
+    end
+    return view
+end
+
+-------------------------------------------------------------------------------
+-- Import
+-------------------------------------------------------------------------------
+
+local importer
+
+local function Window(name, title, level)
+    local frame = CreateFrame('Frame', name, UIParent, 'ButtonFrameTemplate')
+    ButtonFrameTemplate_HidePortrait(frame)
+    ButtonFrameTemplate_HideButtonBar(frame)
+    frame.Inset:Hide()
+    frame:SetTitle(title)
+    frame:SetFrameStrata(level)
+    frame:SetToplevel(true)
+    frame:SetClampedToScreen(true)
+    frame:EnableMouse(true)
+    frame:SetMovable(true)
+    frame:RegisterForDrag('LeftButton')
+    frame:SetScript('OnDragStart', frame.StartMoving)
+    frame:SetScript('OnDragStop', frame.StopMovingOrSizing)
+    table.insert(UISpecialFrames, name) -- Closes with Escape
+    return ns.Style('windows', frame)
+end
+
+local function OpenImporter()
+    if not importer then
+        importer = Window('BiSmithImport', 'Import a gear list', 'DIALOG')
+        importer:SetSize(460, 320)
+        importer:SetPoint('CENTER')
+        local help = Text(importer)
+        help:SetPoint('TOPLEFT', 12, -36)
+        help:SetText('Paste a SimulationCraft gear list, for example from Raidbots.')
+
+        local box = Pane(importer)
+        box:SetPoint('TOPLEFT', SIDE, -56)
+        box:SetPoint('BOTTOMRIGHT', -SIDE, 44)
+        local scroll = CreateFrame('ScrollFrame', nil, box, 'ScrollFrameTemplate')
+        scroll:SetPoint('TOPLEFT', 6, -6)
+        scroll:SetPoint('BOTTOMRIGHT', -22, 6)
+        if scroll.ScrollBar then
+            ns.Style('scrollBars', scroll.ScrollBar)
+        end
+        local edit = CreateFrame('EditBox', nil, scroll)
+        edit:SetMultiLine(true)
+        edit:SetAutoFocus(false)
+        edit:SetFontObject('GameFontHighlightSmall')
+        edit:SetWidth(410)
+        edit:SetScript('OnEscapePressed', function()
+            importer:Hide()
+        end)
+        scroll:SetScrollChild(edit)
+        box:EnableMouse(true)
+        box:SetScript('OnMouseDown', function()
+            edit:SetFocus()
+        end)
+        importer.edit = edit
+
+        local message = Text(importer)
+        message:SetPoint('BOTTOMLEFT', 12, 18)
+        message:SetPoint('RIGHT', -200, 0)
+        Color(message, COLORS.error)
+        importer.message = message
+
+        local cancel = Button(importer, 'Cancel', 80, function()
+            importer:Hide()
+        end)
+        cancel:SetPoint('BOTTOMRIGHT', -SIDE, 12)
+        importer.accept = Button(importer, 'Import', 80, function()
+            local list, problem = ns.ReadSimC(edit:GetText() or '')
+            local choice = ns.Choice()
+            if not list or not choice then
+                message:SetText(problem or 'Pick a specialization first.')
+                return
+            end
+            choice.import, choice.list = list, 'import'
+            picked = 1
+            importer:Hide()
+            ns.Refresh()
+        end)
+        importer.accept:SetPoint('RIGHT', cancel, 'LEFT', -6, 0)
+    end
+    importer.message:SetText('')
+    importer.edit:SetText('')
+    importer:Show()
+    importer:Raise()
+    importer.edit:SetFocus()
+end
+
+local function OpenListMenu(button)
+    local choice, guide = ns.Choice(), ns.Lists and ns.Lists[ns.SpecID() or 0]
+    MenuUtil.CreateContextMenu(button, function(_, menu)
+        menu:CreateTitle('Ready-made list')
+        if not choice then
+            menu:CreateTitle('Pick a specialization first')
+            return
+        end
+        local function Add(label, list, set)
+            menu:CreateRadio(label, function()
+                return choice.list == list and (list == 'import' or choice.set == set)
+            end, function()
+                choice.list, choice.set, picked = list, set or choice.set, 1
+                ns.Refresh()
+            end)
+        end
+        for index, set in ipairs(guide and guide.sets or {}) do
+            for _, kind in ipairs(ns.KINDS) do
+                Add(set.hero and (kind.label .. ', ' .. set.hero) or kind.label, kind.key, index)
+            end
+        end
+        if choice.import then
+            Add('Imported', 'import')
+        end
+        if guide then
+            menu:CreateDivider()
+            menu:CreateTitle(('Lists by Icy Veins, %s, patch %s'):format(guide.gear.date or '?', guide.gear.patch or '?'))
+        end
+    end)
+end
+
+-------------------------------------------------------------------------------
+-- The window
+-------------------------------------------------------------------------------
+
+-- Pinned by its top left corner, so it stays there when the size changes.
+local function Pin(left, top)
+    window:ClearAllPoints()
+    window:SetPoint('TOPLEFT', UIParent, 'BOTTOMLEFT', left, top)
+end
+
+local function SavePosition()
+    local left, top = window:GetLeft(), window:GetTop()
+    if left and top then
+        ns.db.left, ns.db.top = left, top
+        Pin(left, top)
+    end
+end
+
+local function SetView(key)
+    ns.db.view = key
+    ns.Refresh()
+end
+
+local function Build()
+    window = Window('BiSmithWindow', 'BiSmith', 'HIGH')
+    ns.window = window
+    window:SetScript('OnDragStop', function(self)
+        self:StopMovingOrSizing()
+        SavePosition()
+    end)
+    window:SetScript('OnShow', function()
+        ns.Refresh()
+        ns.ReadJournal()
+    end)
+
+    -- View buttons, in the title strip
+    window.views = {}
+    for i, view in ipairs(VIEWS) do
+        local button = CreateFrame('Button', nil, window)
+        button:SetSize(18, 18)
+        button:SetPoint('TOPRIGHT', -30 - (#VIEWS - i) * 22, -3)
+        button:SetFrameLevel(window.CloseButton:GetFrameLevel() + 1)
+        button.icon = button:CreateTexture(nil, 'ARTWORK')
+        button.icon:SetTexture(MEDIA .. view.icon)
+        button.icon:SetAllPoints()
+        local hover = button:CreateTexture(nil, 'HIGHLIGHT')
+        hover:SetColorTexture(1, 1, 1, 0.12)
+        hover:SetAllPoints()
+        button:SetScript('OnClick', function()
+            SetView(view.key)
+        end)
+        Tooltip(button, view.label)
+        window.views[view.key] = button
+    end
+
+    -- Tabs, with a line in the accent color under the open one
+    window.tabs = {}
+    for i, info in ipairs({ { key = 'gear', label = 'Gear', width = 64 }, { key = 'get', label = 'To get', width = 90 } }) do
+        local button = Button(window, info.label, info.width, function()
+            tab = info.key
+            ns.Refresh()
+        end)
+        button:SetHeight(24)
+        button:SetPoint('TOPLEFT', i == 1 and SIDE or SIDE + 66, -32)
+        local holder = CreateFrame('Frame', nil, button)
+        holder:SetAllPoints()
+        button.line = holder:CreateTexture(nil, 'OVERLAY')
+        button.line:SetPoint('BOTTOMLEFT', 1, 0)
+        button.line:SetPoint('BOTTOMRIGHT', -1, 0)
+        button.line:SetHeight(2)
+        ns.WithAccent(function(r, g, b)
+            button.line:SetColorTexture(r, g, b)
+        end)
+        window.tabs[info.key] = button
+    end
+
+    window.import = Button(window, 'Import', 62, OpenImporter)
+    window.import:SetPoint('TOPRIGHT', -SIDE, -33)
+    window.list = Button(window, 'List', 120, OpenListMenu)
+    window.list:SetPoint('RIGHT', window.import, 'LEFT', -4, 0)
+
+    window.footer = Text(window)
+    window.count = Text(window, nil, 'RIGHT')
+    window.count:SetPoint('BOTTOMRIGHT', -10, 10)
+    window.footer:SetPoint('BOTTOMLEFT', 10, 10)
+    window.footer:SetPoint('RIGHT', window.count, 'LEFT', -8, 0)
+
+    window.pages = {
+        slim = BuildSlim(window),
+        sheet = BuildSheet(window),
+        table = BuildTable(window),
+        get = BuildToGet(window),
+    }
+end
+
+-- Draws everything again. Does nothing while the window is closed.
+function ns.Refresh()
+    if not window or not window:IsShown() then
+        return
+    end
+    local title
+    rows, title = ns.BuildRows()
+    picked = math.min(picked, math.max(#rows, 1))
+    local groups, missing = ns.ToGet(rows)
+
+    local view = View()
+    local extraRows = view.key == 'sheet' and 0 or math.max(0, #rows - LINE_ROWS)
+    window:SetSize(view.width, view.height + extraRows * view.rowHeight)
+
+    local r, g, b = ns.Accent()
+    for key, button in pairs(window.views) do
+        if key == view.key then
+            button.icon:SetVertexColor(r, g, b)
+        else
+            button.icon:SetVertexColor(0.65, 0.65, 0.65)
+        end
+    end
+    for key, button in pairs(window.tabs) do
+        button.line:SetShown(key == tab)
+    end
+    window.tabs.get:SetText(('To get (%d)'):format(missing))
+    window.list:SetWidth(view.key == 'slim' and 120 or 170)
+    window.list:SetText(view.key == 'slim' and title or 'List: ' .. title)
+
+    local shown = tab == 'get' and 'get' or view.key
+    for key, page in pairs(window.pages) do
+        page:SetShown(key == shown)
+    end
+    window.pages[shown].Paint(groups)
+
+    local now = ns.AddNow(rows)
+    if #now > 0 then
+        window.footer:SetText('Add now: ' .. table.concat(now, ', '))
+        Color(window.footer, COLORS.missing)
+    else
+        window.footer:SetText(#rows > 0 and 'Nothing to add right now' or '')
+        Color(window.footer, COLORS.gray)
+    end
+    window.count:SetText(#rows > 0 and ('%d of %d owned'):format(#rows - missing, #rows) or '')
+end
+
+function ns.IsOpen()
+    return window ~= nil and window:IsShown()
+end
+
+function ns.Toggle()
+    if not window then
+        Build()
+        local view = View()
+        window:SetSize(view.width, view.height)
+        Pin(
+            ns.db.left or (UIParent:GetWidth() - view.width) / 2,
+            ns.db.top or (UIParent:GetHeight() + view.height) / 2
+        )
+        -- A new frame is already shown, so OnShow has not run
+        ns.Refresh()
+        ns.ReadJournal()
+    else
+        window:SetShown(not window:IsShown())
+    end
+end

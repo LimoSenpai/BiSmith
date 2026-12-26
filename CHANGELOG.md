@@ -4,5 +4,12 @@ Changes since the last release go under Unreleased and become the release notes.
 
 ## Unreleased
 
-- Best-in-slot lists for all 40 specs (Overall, Mythic+ and Raid), with enchants, gems and consumables. The picks come from the guides on [Icy Veins](https://www.icy-veins.com), patch 12.1.7.
+First version, 0.1.0.
+
+- See your best-in-slot gear in three views: slim list, character sheet or wide table. BiSmith remembers the one you pick.
+- See which enchants, gems and embellishments are missing on gear you already own.
+- The "To get" tab shows where the missing items come from, and what to buy now and later.
+- Ready-made lists for all 40 specs: Overall, Raid and Mythic+. The picks come from the guides on [Icy Veins](https://www.icy-veins.com), patch 12.1.7.
+- Import a SimulationCraft gear list.
+- Matches EllesmereUI if you use it.
 - For the developer: `python tools/build_lists.py --all` rebuilds the lists in `Data/`. Players never need it.

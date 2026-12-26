@@ -1,2 +1,25 @@
 # BiSmith
+
 World of Warcraft addon for planning best-in-slot gear. Part of the LimoUI Suit.
+
+It shows the best gear for your spec, what you already own, where to get the rest, and which enchants, gems and embellishments are still missing. This is an early version.
+
+## Use
+
+- `/bismith` opens the window. So does the addon menu at the minimap.
+- The three small buttons in the title switch between **Slim list**, **Character sheet** and **Wide table**.
+- **To get** lists what is missing by raid, dungeons and crafted, and what to buy now and later.
+- **List** picks a ready-made list: Overall, Raid or Mythic+.
+- **Import** takes a pasted SimulationCraft gear list. Items it does not know are marked, not guessed.
+
+In the slim list a filled dot means done, yellow means missing on gear you own, hollow gray means you don't have the item yet, and a hollow dot in your class color means something else is on it.
+
+## Credit
+
+The ready-made lists are the picks of the gear guides on [Icy Veins](https://www.icy-veins.com).
+
+## For the developer
+
+- `python tools/build_lists.py --all --refresh` reads the guides again and writes `Data/`.
+- `python tests/test_gear.py` and `python tests/test_window.py` run the addon in a simulated WoW (`pip install lupa`).
+- `python tools/make_media.py` draws the images (`pip install pillow`).

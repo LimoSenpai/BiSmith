@@ -56,6 +56,23 @@ for _class, _token, _role_specs in (
         _key = f"{_spec} {_class}".lower().replace(" ", "-")
         SPECS[_key] = (_token, _class.replace(" ", ""), _spec, _role)
 
+# The game's own numbers for the specs, so that the addon needs no names.
+SPEC_IDS = {
+    "blood-death-knight": 250, "frost-death-knight": 251, "unholy-death-knight": 252,
+    "havoc-demon-hunter": 577, "vengeance-demon-hunter": 581, "devourer-demon-hunter": 1480,
+    "balance-druid": 102, "feral-druid": 103, "guardian-druid": 104, "restoration-druid": 105,
+    "devastation-evoker": 1467, "preservation-evoker": 1468, "augmentation-evoker": 1473,
+    "beast-mastery-hunter": 253, "marksmanship-hunter": 254, "survival-hunter": 255,
+    "arcane-mage": 62, "fire-mage": 63, "frost-mage": 64,
+    "brewmaster-monk": 268, "windwalker-monk": 269, "mistweaver-monk": 270,
+    "holy-paladin": 65, "protection-paladin": 66, "retribution-paladin": 70,
+    "discipline-priest": 256, "holy-priest": 257, "shadow-priest": 258,
+    "assassination-rogue": 259, "outlaw-rogue": 260, "subtlety-rogue": 261,
+    "elemental-shaman": 262, "enhancement-shaman": 263, "restoration-shaman": 264,
+    "affliction-warlock": 265, "demonology-warlock": 266, "destruction-warlock": 267,
+    "arms-warrior": 71, "fury-warrior": 72, "protection-warrior": 73,
+}
+
 SLOTS = {
     "helm": "HEAD", "helmet": "HEAD", "head": "HEAD", "neck": "NECK",
     "shoulders": "SHOULDER", "shoulder": "SHOULDER",
@@ -239,6 +256,18 @@ def page_facts(source, problems, where):
             "date": date.group(1) if date else None}
 
 
+def source_kind(drop):
+    """raid, dungeon, crafted or world (boss), from the guides that the source links to."""
+    kinds = set()
+    for link in drop.find("a"):
+        address = link.attrs.get("href") or ""
+        for kind, part in (("raid", "-raid-"), ("dungeon", "-dungeon-"), ("crafted", "/professions-"),
+                           ("world", "-world-bosses-")):
+            if part in address:
+                kinds.add(kind)
+    return kinds.pop() if len(kinds) == 1 else None
+
+
 def parse_item(node, problems, where):
     label = " ".join(n.text() for n in node.find(cls="bis_item_slot"))
     if label.lower() in IGNORED_SLOTS:
@@ -251,7 +280,7 @@ def parse_item(node, problems, where):
         return None
     where = f"{where}, {label}"
 
-    main, extras, enchants, sources = [], [], [], []
+    main, extras, enchants, sources, kinds = [], [], [], [], []
     for child in node.children:
         if not isinstance(child, Node):
             continue
@@ -265,6 +294,7 @@ def parse_item(node, problems, where):
                     continue
                 if "bis_item_drop" in part.classes:
                     sources.append(part.text())
+                    kinds.append(source_kind(part))
                 elif "bis_item_enchant" in part.classes:
                     enchants += part.find(cls="wow-tooltip")
                 else:
@@ -288,6 +318,14 @@ def parse_item(node, problems, where):
 
     item["slot"] = slot
     item["source"] = "; ".join(s for s in sources if s) or None
+    item["kind"] = kinds[0] if len(kinds) == 1 else None
+    if item["source"] and not item["kind"]:
+        problems.append(f"{where}: '{item['source']}' does not say what kind of place it is")
+    bonus = (item["bonus"] or "").split(":")
+    odd = [b for b in bonus if len(b) > 5]  # Typing mistakes in the guide
+    if odd:
+        problems.append(f"{where}: odd bonus number {', '.join(odd)}, left out")
+        item["bonus"] = ":".join(b for b in bonus if b not in odd) or None
     item["extras"], item["enchants"] = [], []
     for spans, key in ((extras, "extras"), (enchants, "enchants")):
         for span in spans:
@@ -414,7 +452,7 @@ def small(item):
 def gear_line(item):
     return fields(
         slot=item["slot"], id=item["id"], name=item["name"],
-        source=item["source"], bonus=item["bonus"], catalystFrom=item["original"],
+        source=item["source"], kind=item["kind"], bonus=item["bonus"], catalystFrom=item["original"],
         enchants=[small(e) for e in item["enchants"]],
         gems=[small(e) for e in item["extras"] if e["kind"] == "gem"],
         other=[small(e) for e in item["extras"] if e["kind"] == "other"])
@@ -423,10 +461,11 @@ def gear_line(item):
 def write_class(file, token, specs):
     out = ["-- Written by tools/build_lists.py. Do not edit by hand.",
            "-- The picks come from the guides on Icy Veins (https://www.icy-veins.com).",
-           "", "local _, ns = ...", "ns.Lists = ns.Lists or {}", "",
-           f"ns.Lists.{token} = {{"]
+           "", "local _, ns = ...",
+           f"if select(2, UnitClass('player')) ~= '{token}' then return end", "",
+           "-- By spec ID", "ns.Lists = {"]
     for spec in specs:
-        out += [f"    [{quote(spec['key'])}] = {{",
+        out += [f"    [{SPEC_IDS[spec['key']]}] = {{",
                 f"        spec = {quote(spec['spec'])},",
                 '        credit = "Icy Veins",',
                 f"        gear = {fields(url=spec['gearUrl'], **spec['gearFacts'])},",

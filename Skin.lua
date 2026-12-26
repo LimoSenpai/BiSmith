@@ -1,0 +1,158 @@
+-- The look. With EllesmereUI (EUI), its public skinning API (SKINNING_API.md)
+-- paints the window, and the accent follows EUI's. Without it, or with the skin
+-- turned off in EUI's options, the window keeps the game's standard look and the
+-- accent is the color of your class.
+local _, ns = ...
+
+local MEDIA = 'Interface\\AddOns\\BiSmith\\Media\\'
+ns.MEDIA = MEDIA
+
+ns.COLORS = {
+    missing = { 1, 0.76, 0.28 },
+    enchant = { 0.56, 0.82, 0.96 },
+    gem = { 0.83, 0.85, 0.86 },
+    gray = { 0.65, 0.65, 0.65 },
+    dim = { 0.5, 0.5, 0.5 },
+    white = { 1, 1, 1 },
+    error = { 1, 0.35, 0.3 },
+}
+local GLOW_TOP, GLOW_CORNER, GLOW_SIZE = 0.12, 0.22, 200
+local TITLE_HEIGHT = 25
+
+local S = nil -- EUI's functions, once it hands them to us
+local painters = {} -- Run now, and again when the accent changes
+local parts = { text = {}, buttons = {}, panes = {}, windows = {}, scrollBars = {}, boxes = {} }
+local paint = {}
+
+function ns.Accent()
+    if S then
+        return S.GetAccentColor()
+    end
+    return C_ClassColor.GetClassColor(select(2, UnitClass('player'))):GetRGB()
+end
+
+function ns.WithAccent(painter)
+    table.insert(painters, painter)
+    painter(ns.Accent())
+end
+
+local function PaintAccents()
+    for _, painter in ipairs(painters) do
+        painter(ns.Accent())
+    end
+end
+
+-- EUI keeps clearing the art on frames it has painted, so ours sits on its own frame.
+local function Layer(parent)
+    local layer = CreateFrame('Frame', nil, parent)
+    layer:SetFrameLevel(parent:GetFrameLevel())
+    layer:SetAllPoints(parent)
+    return layer
+end
+
+local function Backdrop(frame)
+    local layer = Layer(frame)
+    local stone = layer:CreateTexture(nil, 'BACKGROUND', nil, -5)
+    stone:SetTexture(MEDIA .. 'stone.png', 'REPEAT', 'REPEAT')
+    stone:SetHorizTile(true)
+    stone:SetVertTile(true)
+    stone:SetPoint('TOPLEFT', 2, -TITLE_HEIGHT)
+    stone:SetPoint('BOTTOMRIGHT', -2, 2)
+
+    local top = layer:CreateTexture(nil, 'BACKGROUND', nil, -4)
+    top:SetColorTexture(1, 1, 1, 1)
+    top:SetPoint('TOPLEFT', stone)
+    top:SetPoint('TOPRIGHT', stone)
+    top:SetHeight(90)
+
+    local corners = {}
+    for i, point in ipairs({ 'BOTTOMLEFT', 'BOTTOMRIGHT' }) do
+        local corner = layer:CreateTexture(nil, 'BACKGROUND', nil, -4)
+        corner:SetTexture(MEDIA .. 'corner-glow.png')
+        corner:SetPoint(point, stone)
+        corner:SetSize(GLOW_SIZE, GLOW_SIZE)
+        if i == 2 then
+            corner:SetTexCoord(1, 0, 0, 1) -- Mirrored
+        end
+        corners[i] = corner
+    end
+
+    local line = layer:CreateTexture(nil, 'BACKGROUND', nil, -3)
+    line:SetPoint('TOPLEFT', stone)
+    line:SetPoint('TOPRIGHT', stone)
+    line:SetHeight(1)
+
+    ns.WithAccent(function(r, g, b)
+        top:SetGradient('VERTICAL', CreateColor(r, g, b, 0), CreateColor(r, g, b, GLOW_TOP))
+        corners[1]:SetVertexColor(r, g, b, GLOW_CORNER)
+        corners[2]:SetVertexColor(r, g, b, GLOW_CORNER)
+        line:SetColorTexture(r, g, b, 0.4)
+    end)
+end
+
+function paint.windows(frame)
+    S.Shell(frame)
+    Backdrop(frame)
+    if frame.NineSlice then
+        S.FadeNineSlice(frame.NineSlice)
+    end
+    if frame.Bg then
+        frame.Bg:SetAlpha(0)
+    end
+    if frame.PortraitContainer then
+        frame.PortraitContainer:SetAlpha(0)
+    end
+    if frame.TitleContainer then
+        S.White(frame.TitleContainer.TitleText)
+    end
+    S.CloseButton(frame.CloseButton)
+end
+
+function paint.text(text)
+    S.Font(text)
+end
+
+function paint.buttons(button)
+    S.Button(button)
+    S.StateButtonLabel(button)
+end
+
+function paint.panes(pane)
+    S.Inset(pane)
+    local border = Layer(pane)
+    S.Panel(border, { noBg = true })
+end
+
+function paint.scrollBars(bar)
+    S.ScrollBar(bar)
+end
+
+function paint.boxes(box)
+    S.Panel(box, { inset = true })
+end
+
+-- The window hands its parts over with this, before or after EUI is ready.
+function ns.Style(kind, part)
+    table.insert(parts[kind], part)
+    if S then
+        paint[kind](part)
+    end
+    return part
+end
+
+if EllesmereUI and EllesmereUI.RegisterSkin then
+    EllesmereUI.RegisterSkin('BiSmith', function(functions)
+        S = functions
+        for kind, list in pairs(parts) do
+            for _, part in ipairs(list) do
+                paint[kind](part)
+            end
+        end
+        PaintAccents()
+        S.OnLooksChanged(function()
+            PaintAccents()
+            ns.Refresh()
+        end)
+        ns.Refresh()
+    end)
+end

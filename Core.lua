@@ -1,0 +1,48 @@
+-- Saved data, events and the /bismith command.
+local ADDON, ns = ...
+
+local EVENTS = {
+    'BAG_UPDATE_DELAYED',
+    'PLAYER_EQUIPMENT_CHANGED',
+    'PLAYER_SPECIALIZATION_CHANGED',
+    'GET_ITEM_INFO_RECEIVED',
+    'SOCKET_INFO_SUCCESS',
+}
+
+-- These come in bursts, so draw once for all of them.
+local waiting = false
+local function RefreshSoon()
+    if waiting or not ns.IsOpen() then
+        return
+    end
+    waiting = true
+    C_Timer.After(0.1, function()
+        waiting = false
+        ns.Refresh()
+    end)
+end
+
+local events = CreateFrame('Frame')
+events:RegisterEvent('ADDON_LOADED')
+events:SetScript('OnEvent', function(self, event, name)
+    if event ~= 'ADDON_LOADED' then
+        RefreshSoon()
+    elseif name == ADDON then
+        self:UnregisterEvent('ADDON_LOADED')
+        BiSmithDB = BiSmithDB or {}
+        ns.db = BiSmithDB
+        ns.db.view = ns.db.view or 'slim'
+        ns.db.characters = ns.db.characters or {}
+        for _, other in ipairs(EVENTS) do
+            self:RegisterEvent(other)
+        end
+    end
+end)
+
+-- Also called by the addon menu at the minimap
+function BiSmith_Toggle()
+    ns.Toggle()
+end
+
+SLASH_BISMITH1 = '/bismith'
+SlashCmdList.BISMITH = BiSmith_Toggle

@@ -1,0 +1,32 @@
+## Interface: 120107
+## Title: BiSmith
+## Version: 0.1.0
+## Notes: Shows your best-in-slot gear, where to get it, and what is still missing on it.
+## Author: Limo
+## Category: LimoUI Suit
+## Category-enUS: LimoUI Suit
+## SavedVariables: BiSmithDB
+## OptionalDeps: EllesmereUI
+## IconTexture: Interface\AddOns\BiSmith\icon.tga
+## AddonCompartmentFunc: BiSmith_Toggle
+
+Data/DeathKnight.lua
+Data/DemonHunter.lua
+Data/Druid.lua
+Data/Evoker.lua
+Data/Hunter.lua
+Data/Mage.lua
+Data/Monk.lua
+Data/Paladin.lua
+Data/Priest.lua
+Data/Rogue.lua
+Data/Shaman.lua
+Data/Warlock.lua
+Data/Warrior.lua
+
+Gear.lua
+SimC.lua
+Journal.lua
+Skin.lua
+Window.lua
+Core.lua
