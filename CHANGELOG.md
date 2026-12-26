@@ -11,6 +11,7 @@ First version, 0.1.0.
 - An embellishment only counts when it is the one the list asks for. A different one shows what is on the item now, and looks different from a missing one.
 - The "To get" tab shows where the missing items come from, and what to buy now and later.
 - Ready-made lists for all 40 specs: Overall, Raid and Mythic+. The picks come from the guides on [Icy Veins](https://www.icy-veins.com), patch 12.1.7.
+- See missing enchants and empty sockets on everything you wear, also on gear that is not on the list. Only slots that take an enchant this season count, and only at the highest level.
 - Import a SimulationCraft gear list.
 - Matches EllesmereUI if you use it.
 - Item tooltips stay in one place beside the window, always with the "Equipped" comparison. Where they go depends on the free space on your screen, so they cover the list only when there is no other room.

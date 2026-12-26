@@ -83,6 +83,8 @@ end
 local function ExtraText(extra, color)
     if not extra then
         return '', COLORS.gray
+    elseif extra.wornLacks then
+        return extra.text .. ' (now: ' .. extra.wornLacks .. ')', COLORS.missing
     elseif extra.state == 'missing' then
         return 'Missing: ' .. extra.text .. (extra.noSocket and ' (needs a socket)' or ''), COLORS.missing
     elseif extra.state == 'other' then
@@ -108,6 +110,10 @@ local function PaintDot(dot, extra)
     local filled = extra.state == 'done' or extra.state == 'missing'
     dot:SetTexture(MEDIA .. (filled and 'dot.png' or 'ring.png'))
     dot:SetVertexColor(r, g, b)
+    -- Hollow yellow = not owned yet, and what you wear there now has none
+    if extra.wornLacks then
+        dot:SetVertexColor(unpack(COLORS.missing))
+    end
 end
 
 -- True if a click on this line only picks it. The next click opens the Adventure Guide.
@@ -345,6 +351,9 @@ local function BuildSheet(parent)
                     end
                 end
                 frame.lines[3]:SetText(table.concat(texts, ' + '))
+                if (row.enchant and row.enchant.wornLacks) or (row.gem and row.gem.wornLacks) then
+                    Color(frame.lines[3], COLORS.missing)
+                end
             end
         end
     end
@@ -738,10 +747,11 @@ function ns.Refresh()
     if not window or not window:IsShown() then
         return
     end
-    local title
-    rows, title = ns.BuildRows()
+    local title, gaps
+    rows, title, gaps = ns.BuildRows()
     picked = math.min(picked, math.max(#rows, 1))
     local groups, missing = ns.ToGet(rows)
+    ns.AddWornGroup(groups, gaps)
 
     local view = View()
     local extraRows = view.key == 'sheet' and 0 or math.max(0, #rows - LINE_ROWS)
@@ -768,7 +778,7 @@ function ns.Refresh()
     end
     window.pages[shown].Paint(groups)
 
-    local now = ns.AddNow(rows)
+    local now = ns.AddNow(rows, gaps)
     if #now > 0 then
         window.footer:SetText('Add now: ' .. table.concat(now, ', '))
         Color(window.footer, COLORS.missing)

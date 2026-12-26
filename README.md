@@ -13,6 +13,7 @@ It shows the best gear for your spec, what you already own, where to get the res
 - The three small buttons in the title switch between **Slim list**, **Character sheet** and **Wide table**.
 - **To get** lists what is missing by raid, dungeons and crafted, and what to buy now and later.
 - **List** picks a ready-made list: Overall, Raid or Mythic+.
+- Everything you wear is checked for a missing enchant or an empty socket, also when it is not on the list. The line at the bottom and **To get** name those items. A hollow yellow dot marks the slot when you don't have its listed item yet.
 - **Import** takes a pasted SimulationCraft gear list. Items it does not know are marked, not guessed.
 
 In the slim list a filled dot means done, yellow means missing on gear you own, hollow gray means you don't have the item yet, and a hollow dot in your class color means something else is on it.
