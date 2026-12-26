@@ -80,34 +80,6 @@ calls = j.calls; c.open(); c.open(); g.runTimers(5)
 check("the journal is read once per session", j.calls == calls)
 check("the last two pages of the journal are enough", c.do("return ns.JournalPlace(158366).instance") == "Temple of Sethraliss")
 
-# Import
-c = Client(SETUP + "\nunknownItems[999999] = true; names[268253] = 'Silken Voodoo Drape'")
-read = lambda text: c.do("r, why = ns.ReadSimC([==[" + text + "]==]); return r")
-L = plain(read('''# comment
-hunter="Name"
-spec=marksmanship
-head=,id=271492,enchant_id=7001,gem_id=240967/240908,bonus_id=12854/13848
-# finger1=,id=5
-back=silken_voodoo_drape
-neck=Aqirbane Reliquary
-chest=no_such_item,ilevel=300
-legs=,id=999999
-off_hand=empty
-tabard=,id=3
-'''))
-by = {i["slot"]: i for i in L}
-check("import reads ID, enchant, gems and bonus numbers", by["HEAD"]["id"] == 271492 and by["HEAD"]["bonus"] == "12854:13848"
-      and by["HEAD"]["enchants"][0]["enchantID"] == 7001 and [x["id"] for x in by["HEAD"]["gems"]] == [240967, 240908], by["HEAD"])
-check("names match only when they are exactly the same", by["BACK"]["id"] == 268253 and by["NECK"]["id"] == 268265)
-check("anything else is marked, not guessed", by["CHEST"].get("unmatched") and "id" not in by["CHEST"] and by["LEGS"].get("unmatched"), by)
-check("comments, tabards and empty slots are skipped", len(L) == 5, len(L))
-check("a known item gets its source back", by["BACK"]["source"] == "Coiled Altar" and by["BACK"]["kind"] == "raid")
-check("an imported enchant is compared by its number", c.do('''
-    local choice = ns.Choice(); choice.import, choice.list = r, "import"
-    local head = ns.BuildRows()[1]; return head.enchant.state .. head.enchant.text''') == "doneEmpowered Hex of Leeching")
-check("unknown items are listed under Not recognized", "Not recognized" in [x["title"] for x in plain(c.do("return (ns.ToGet(ns.BuildRows()))"))])
-check("another class is refused", read('mage="X"\nhead=,id=1') is None and "another class" in c.g.why)
-check("text without gear is refused", read("hello") is None and "No gear" in c.g.why)
 # Other gear you wear. 900 and up are on no list.
 WORN = "sockets = setmetatable({}, { __index = function() return 0 end })\n" + """
 for slot, link in pairs({ [1] = "271492:7001:240967", [2] = "902::1", [3] = "903", [5] = "271495", [9] = "909", [15] = "915",
@@ -136,4 +108,33 @@ c.do("weapons[917] = true")
 check("an off hand weapon needs an enchant, a shield or held item does not", gaps(c).get("Off hand") == (True, 0))
 c.do("level = 80")
 check("no warnings while leveling", gaps(c) == {})
+
+# Import
+c = Client(SETUP + "\nunknownItems[999999] = true; names[268253] = 'Silken Voodoo Drape'")
+read = lambda text: c.do("r, why = ns.ReadSimC([==[" + text + "]==]); return r")
+L = plain(read('''# comment
+hunter="Name"
+spec=marksmanship
+head=,id=271492,enchant_id=7001,gem_id=240967/240908,bonus_id=12854/13848
+# finger1=,id=5
+back=silken_voodoo_drape
+neck=Aqirbane Reliquary
+chest=no_such_item,ilevel=300
+legs=,id=999999
+off_hand=empty
+tabard=,id=3
+'''))
+by = {i["slot"]: i for i in L}
+check("import reads ID, enchant, gems and bonus numbers", by["HEAD"]["id"] == 271492 and by["HEAD"]["bonus"] == "12854:13848"
+      and by["HEAD"]["enchants"][0]["enchantID"] == 7001 and [x["id"] for x in by["HEAD"]["gems"]] == [240967, 240908], by["HEAD"])
+check("names match only when they are exactly the same", by["BACK"]["id"] == 268253 and by["NECK"]["id"] == 268265)
+check("anything else is marked, not guessed", by["CHEST"].get("unmatched") and "id" not in by["CHEST"] and by["LEGS"].get("unmatched"), by)
+check("comments, tabards and empty slots are skipped", len(L) == 5, len(L))
+check("a known item gets its source back", by["BACK"]["source"] == "Coiled Altar" and by["BACK"]["kind"] == "raid")
+check("an imported enchant is compared by its number", c.do('''
+    local choice = ns.Choice(); choice.import, choice.list = r, "import"
+    local head = ns.BuildRows()[1]; return head.enchant.state .. head.enchant.text''') == "doneEmpowered Hex of Leeching")
+check("unknown items are listed under Not recognized", "Not recognized" in [x["title"] for x in plain(c.do("return (ns.ToGet(ns.BuildRows()))"))])
+check("another class is refused", read('mage="X"\nhead=,id=1') is None and "another class" in c.g.why)
+check("text without gear is refused", read("hello") is None and "No gear" in c.g.why)
 finish()
