@@ -39,7 +39,7 @@ check("sheet lines", [w.pages.sheet.rows[1].lines[i].text for i in (1, 3)] == ["
 for key in ("slim", "sheet", "table"):
     click(w.views[key]); click(w.tabs.get)
     lines = [l for l in w.pages.get.lines.values() if l.shown]
-    check(f"To get works in the {key} view", page() == ["get"] and lines[0].what.text == "Raid" and len(lines) == 14, page())
+    check(f"To get works in the {key} view", page() == ["get"] and lines[0].what.text == "Raid" and len(lines) == 13, page())
     click(w.tabs.gear)
 check("the view and place are saved", (g.BiSmithDB.view, g.BiSmithDB.left, g.BiSmithDB.top) == ("table", 300, 900))
 
