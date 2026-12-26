@@ -108,21 +108,6 @@ local function PaintDot(dot, extra)
     dot:SetVertexColor(r, g, b)
 end
 
-local function ShowItem(frame)
-    local row = frame.row
-    if not row then
-        return
-    end
-    GameTooltip:SetOwner(frame, 'ANCHOR_RIGHT')
-    if row.unmatched then
-        GameTooltip:SetText(row.name, 1, 1, 1)
-        GameTooltip:AddLine('BiSmith found no item with exactly this name, and does not guess.', nil, nil, nil, true)
-    else
-        GameTooltip:SetHyperlink(row.link)
-    end
-    GameTooltip:Show()
-end
-
 -- A line you can point at (item tooltip) and click (pick it, or link it in chat)
 local function RowFrame(parent, height)
     local frame = CreateFrame('Button', nil, parent)
@@ -130,8 +115,8 @@ local function RowFrame(parent, height)
     local hover = frame:CreateTexture(nil, 'HIGHLIGHT')
     hover:SetColorTexture(1, 1, 1, 0.08)
     hover:SetAllPoints()
-    frame:SetScript('OnEnter', ShowItem)
-    frame:SetScript('OnLeave', GameTooltip_Hide)
+    frame:SetScript('OnEnter', ns.ShowItem)
+    frame:SetScript('OnLeave', ns.HideItem)
     frame:SetScript('OnClick', function(self)
         local row = self.row
         if row and not row.unmatched and IsModifiedClick() then
