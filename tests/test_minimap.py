@@ -1,7 +1,7 @@
 """The minimap button and the options window."""
 import math
 
-from wow import Client, check, finish, plain
+from wow import ROOT, Client, check, finish, plain
 
 c = Client()
 g = c.g
@@ -11,7 +11,7 @@ window = lambda: c.ns.window
 center = lambda button: plain(button.points.CENTER)[2:]
 near = lambda a, b: all(abs(x - y) < 0.01 for x, y in zip(a, b))
 
-check("shown by default, on the minimap, with BiSmith's icon", b.shown and "BiSmith" in b.icon.texture and b.icon.texture.endswith("icon.tga"))
+check("shown by default, on the minimap, with BiSmith's icon", b.shown and b.icon.texture == "Interface\\AddOns\\BiSmith\\Media\\minimap.tga" and (ROOT / "Media/minimap.tga").exists())
 check("it takes left, right and middle clicks", b.clicks == "LeftButtonUp RightButtonUp MiddleButtonUp")
 spot = lambda angle: [75 * math.cos(math.radians(angle)), 75 * math.sin(math.radians(angle))]
 check("it sits just outside the edge", near(center(b), spot(230)), center(b))

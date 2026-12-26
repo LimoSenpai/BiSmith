@@ -84,6 +84,10 @@ def spark(d):
     d.polygon(points, fill=255)
 
 
-paint(icon, anvil, light, dark)
-paint(icon, spark, (255, 240, 200), (255, 190, 110))
+# The minimap button cuts the corners off, so its picture has the same art without the frame
+minimap = gradient((46, 40, 36), (19, 15, 12))
+for image in (icon, minimap):
+    paint(image, anvil, light, dark)
+    paint(image, spark, (255, 240, 200), (255, 190, 110))
+minimap.crop((40, 40, 472, 472)).resize((64, 64), Image.LANCZOS).save(MEDIA / "minimap.tga")
 icon.resize((64, 64), Image.LANCZOS).save(ROOT / "icon.tga")
