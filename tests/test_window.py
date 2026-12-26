@@ -60,6 +60,12 @@ check("To get opens on the dungeons if there are any, with the best one first", 
 check("in the accent color, unlike the next one", plain(shown()[0].where.color) == [0.67, 0.83, 0.45]
       and plain(shown()[6].where.color) != [0.67, 0.83, 0.45], shown()[6].what.text)
 check("its tabs count the items", labels() == ["Dungeons (12)", "Raids (0)", "Other (2)"], labels())
+names = {l.what.text: l for l in shown()}
+long = names["Skulking Viper's Coiled Legwraps"]
+check("a long name is never cut off: its slot goes on a line below", long.what.w >= len(long.what.text) * 7
+      and long.h == 38 and long.where.points.BOTTOMRIGHT and not long.where.points.RIGHT, (long.what.w, long.h))
+check("a short one stays on one line", names["Speakeasy Shroud"].h == 24)
+check("lines don't overlap", all(plain(b.points.TOPLEFT)[1] == plain(a.points.TOPLEFT)[1] - a.h for a, b in zip(shown(), shown()[1:])))
 click(get.tabs.raids)
 check("an empty tab says so", opened() == ["raids"] and [l.what.text for l in shown()] == ["Nothing left to get from raids."])
 click(get.tabs.other)
@@ -134,6 +140,10 @@ line = win.tabs.gear.line
 check("the accent is EUI's", plain(line.color)[:3] == [0, 1, 0.6], plain(line.color))
 e.g.accent = e.lua.table(0.5, 0.5, 1); e.g.looksChanged()
 check("and follows it live", plain(line.color)[:3] == [0.5, 0.5, 1])
+click(win.tabs.get)
+get = win.pages.get
+check("To get keeps EUI's font, also when it draws again", all(x.font == "EUI" for l in get.lines.values() for x in (l.what, l.where)))
+check("and its open tab has EUI's accent", get.tabs.raids.line.shown and plain(get.tabs.raids.line.color)[:3] == [0.5, 0.5, 1])
 click(win["import"])
 check("windows made later are painted too", e.g.skinned.Shell == 2)
 check("without EUI the accent is the class color", plain(w.tabs.gear.line.color)[:3] == [0.67, 0.83, 0.45])

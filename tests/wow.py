@@ -15,7 +15,7 @@ local methods, templates = {}, {}
 local COSMETIC = {}
 for name in ([[SetFrameLevel SetFrameStrata SetToplevel SetClampedToScreen EnableMouse SetMovable
     RegisterForDrag StartMoving StopMovingOrSizing SetAllPoints SetTexCoord SetHorizTile SetVertTile
-    SetGradient SetDesaturated SetJustifyH SetWordWrap SetFontObject SetMultiLine SetAutoFocus SetFocus
+    SetGradient SetDesaturated SetJustifyH SetWordWrap SetMultiLine SetAutoFocus SetFocus
     SetScrollChild SetVerticalScroll SetAtlas Raise SetAlpha SetHighlightTexture LockHighlight UnlockHighlight]]):gmatch("%S+") do COSMETIC[name] = true end
 
 local function newObject(kind, parent)
@@ -42,6 +42,8 @@ function methods:SetShown(s) if s then self:Show() else self:Hide() end end
 function methods:IsShown() return self.shown end
 function methods:IsVisible() local f = self; while f do if not f.shown then return false end f = f.parent end return true end
 function methods:SetText(t) self.text = t ~= nil and tostring(t) or nil end
+function methods:GetUnboundedStringWidth() return #(self.text or "") * 7 end
+function methods:SetFontObject(font) self.font = font end
 function methods:GetText() return self.text end
 function methods:SetTitle(t) self.title = t end
 function methods:SetTextColor(r, g, b) assert(r and g and b); self.color = { r, g, b } end
@@ -221,6 +223,7 @@ local S = setmetatable({}, { __index = function(_, k) error("EUI has no " .. k) 
 for _, k in ipairs({ "Shell", "Panel", "Inset", "FadeNineSlice", "Button", "StateButtonLabel", "ScrollBar", "CloseButton", "Font", "White" }) do
     S[k] = function(frame) assert(frame, k); skinned[k] = (skinned[k] or 0) + 1 end
 end
+S.Font = function(text) assert(text.kind == "FontString"); text.font = "EUI"; skinned.Font = (skinned.Font or 0) + 1 end
 accent = { 0, 1, 0.6 }
 S.GetAccentColor = function() return unpack(accent) end
 S.OnLooksChanged = function(f) looksChanged = f end
