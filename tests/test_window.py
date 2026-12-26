@@ -60,12 +60,14 @@ check("To get opens on the dungeons if there are any, with the best one first", 
 check("in the accent color, unlike the next one", plain(shown()[0].where.color) == [0.67, 0.83, 0.45]
       and plain(shown()[6].where.color) != [0.67, 0.83, 0.45], shown()[6].what.text)
 check("its tabs count the items", labels() == ["Dungeons (12)", "Raids (0)", "Other (2)"], labels())
+click(w.views.slim)
 names = {l.what.text: l for l in shown()}
 long = names["Skulking Viper's Coiled Legwraps"]
 check("a long name is never cut off: its slot goes on a line below", long.what.w >= len(long.what.text) * 7
       and long.h == 38 and long.where.points.BOTTOMRIGHT and not long.where.points.RIGHT, (long.what.w, long.h))
 check("a short one stays on one line", names["Speakeasy Shroud"].h == 24)
 check("lines don't overlap", all(plain(b.points.TOPLEFT)[1] == plain(a.points.TOPLEFT)[1] - a.h for a, b in zip(shown(), shown()[1:])))
+click(w.views.table)
 click(get.tabs.raids)
 check("an empty tab says so", opened() == ["raids"] and [l.what.text for l in shown()] == ["Nothing left to get from raids."])
 click(get.tabs.other)
