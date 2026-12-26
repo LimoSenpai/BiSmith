@@ -385,45 +385,35 @@ local function DungeonOf(row)
     return name ~= '' and name or 'Unknown dungeon', catalyst
 end
 
--- The dungeon items under a heading for each dungeon, the one with the most items first.
-local function DungeonLines(items)
-    local dungeons, byName = {}, {}
+-- A group for each dungeon, the one with the most items first.
+local function DungeonGroups(items)
+    local groups, byName = {}, {}
     for _, line in ipairs(items) do
         local name, catalyst = DungeonOf(line.row)
         local key = name:gsub('^The ', '') -- The guides write it both ways
-        local dungeon = byName[key]
-        if not dungeon then
-            dungeon = { name = name, order = #dungeons, lines = {} }
-            byName[key] = dungeon
-            table.insert(dungeons, dungeon)
+        local group = byName[key]
+        if not group then
+            group = { title = name, page = 'dungeons', order = #groups, lines = {} }
+            byName[key] = group
+            table.insert(groups, group)
         end
         line.where = line.row.slot .. (catalyst and ', then Catalyst' or '')
-        table.insert(dungeon.lines, line)
+        table.insert(group.lines, line)
     end
-    table.sort(dungeons, function(a, b)
+    table.sort(groups, function(a, b)
         if #a.lines ~= #b.lines then
             return #a.lines > #b.lines
         end
         return a.order < b.order
     end)
-    local lines = {}
-    for i, dungeon in ipairs(dungeons) do
-        local count = ItemCount(#dungeon.lines)
-        table.insert(lines, {
-            what = dungeon.name,
-            where = i == 1 and ('Run next, ' .. count) or count,
-            heading = true,
-            best = i == 1,
-        })
-        for _, line in ipairs(dungeon.lines) do
-            table.insert(lines, line)
-        end
+    if groups[1] then
+        groups[1].note, groups[1].best = 'Run next', true
     end
-    return lines
+    return groups
 end
 
 -- Groups of lines: { title, note, lines = { { what, where, row } } }
--- In the dungeon group, each dungeon has a line with heading = true above its items.
+-- "page" is the part of "To get" it belongs to: dungeons, raids, or nil for the rest.
 function ns.ToGet(rows)
     local raids, groups = {}, {}
     local others = { dungeon = {}, crafted = {}, world = {}, unknown = {}, unmatched = {} }
@@ -439,7 +429,7 @@ function ns.ToGet(rows)
             elseif row.kind == 'raid' then
                 local title = row.instance or 'Raid'
                 if not raids[title] then
-                    raids[title] = { title = title, note = 'Raid', lines = {} }
+                    raids[title] = { title = title, note = 'Raid', page = 'raids', lines = {} }
                     table.insert(groups, raids[title])
                 end
                 table.insert(raids[title].lines, line)
@@ -453,26 +443,21 @@ function ns.ToGet(rows)
         end
     end
 
-    local function Group(title, note, lines)
+    local function Group(title, note, lines, page)
         if #lines > 0 then
-            table.insert(groups, { title = title, note = note, lines = lines })
+            table.insert(groups, { title = title, note = note, lines = lines, page = page })
         end
     end
-    Group('World bosses', nil, others.world)
+    Group('World bosses', nil, others.world, 'raids')
+    for _, group in ipairs(DungeonGroups(others.dungeon)) do
+        table.insert(groups, group)
+    end
     Group('Crafted', nil, others.crafted)
     Group('Other', nil, others.unknown)
     Group('Not recognized', nil, others.unmatched)
     for _, group in ipairs(groups) do
         local count = ItemCount(#group.lines)
         group.note = group.note and (group.note .. ', ' .. count) or count
-    end
-    -- First, because you can run a dungeon at any time
-    if #others.dungeon > 0 then
-        table.insert(groups, 1, {
-            title = 'Mythic+ dungeons',
-            note = ItemCount(#others.dungeon),
-            lines = DungeonLines(others.dungeon),
-        })
     end
     Group('Buy now', 'for gear you own', Extras(rows, 'missing', true))
     -- Embellishments are part of the crafted items above

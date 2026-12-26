@@ -9,7 +9,7 @@ First version, 0.1.0.
 - See your best-in-slot gear in three views: slim list, character sheet or wide table. BiSmith remembers the one you pick.
 - See which enchants, gems and embellishments are missing on gear you already own.
 - The "To get" tab shows where the missing items come from, and what to buy now and later.
-- "To get" ranks the Mythic+ dungeons by how many items you still need there, and marks the best one with "Run next".
+- "To get" has separate tabs for dungeons, raids and everything else. Dungeons are ranked by how many items you still need there, and the best one says "Run next".
 - Ready-made lists for all 40 specs: Overall, Raid and Mythic+. The picks come from the guides on [Icy Veins](https://www.icy-veins.com), patch 12.1.7.
 - Import a SimulationCraft gear list.
 - Matches EllesmereUI if you use it.

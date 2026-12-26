@@ -61,14 +61,12 @@ check("buy later puts the same gems together", later.get("Flawless Masterful Gar
 # The best dungeon to run next
 c = Client()
 c.do('ns.Choice().list = "mythicPlus"')
-dungeons = lambda: [g for g in plain(c.do("return (ns.ToGet(ns.BuildRows()))")) if g["title"] == "Mythic+ dungeons"][0]
-heads = lambda: [(l["what"], l["where"]) for l in dungeons()["lines"] if l.get("heading")]
+groups = lambda: [g for g in plain(c.do("return (ns.ToGet(ns.BuildRows()))")) if g.get("page") == "dungeons"]
+heads = lambda: [(g["title"], g["note"]) for g in groups()]
 check("dungeons with the most items come first", heads() == [("Murder Row", "Run next, 5 items"), ("Temple of Sethraliss", "4 items"),
       ("King's Rest", "2 items"), ("Voidscar Arena", "1 item"), ("Ruby Life Pools", "1 item")], heads())
-check("the group counts items, not headings", dungeons()["note"] == "13 items", dungeons()["note"])
-check("Mythic+ dungeons are the first group", plain(c.do("return (ns.ToGet(ns.BuildRows()))"))[0]["title"] == "Mythic+ dungeons")
-lines = [(l["what"], l["where"]) for l in dungeons()["lines"]]
-check("items name their slot, and the Catalyst", lines[1:3] == [("Jaws of the Skulking Viper", "Shoulder, then Catalyst"), ("Speakeasy Shroud", "Back")], lines[1:3])
+lines = [(l["what"], l["where"]) for l in groups()[0]["lines"]]
+check("items name their slot, and the Catalyst", lines[:2] == [("Jaws of the Skulking Viper", "Shoulder, then Catalyst"), ("Speakeasy Shroud", "Back")], lines[:2])
 c.do("""for _, item in ipairs(ns.CurrentList()) do
     if (item.source or ""):find("Murder Row") and item.slot ~= "BACK" then table.insert(bags, "|Hitem:" .. item.id .. "::::::::90:254::::|h[x]|h") end
 end""")

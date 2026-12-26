@@ -39,7 +39,7 @@ check("sheet lines", [w.pages.sheet.rows[1].lines[i].text for i in (1, 3)] == ["
 for key in ("slim", "sheet", "table"):
     click(w.views[key]); click(w.tabs.get)
     lines = [l for l in w.pages.get.lines.values() if l.shown]
-    check(f"To get works in the {key} view", page() == ["get"] and lines[0].what.text == "Raid" and len(lines) > 14, page())
+    check(f"To get works in the {key} view", page() == ["get"] and lines[0].what.text == "Raid" and len(lines) == 14, page())
     click(w.tabs.gear)
 check("the view and place are saved", (g.BiSmithDB.view, g.BiSmithDB.left, g.BiSmithDB.top) == ("table", 300, 900))
 
@@ -51,10 +51,20 @@ g.menu.radios[3].pick()
 check("picking a list shows it", "Mythic+" in w.list.text and w.pages.table.rows[2].cells[2].text == "Graft of the Domanaar", w.pages.table.rows[2].cells[2].text)
 
 click(w.tabs.get)
-lines = [l for l in w.pages.get.lines.values() if l.shown]
-check("To get starts with the best dungeon, in the accent color", (lines[1].what.text, lines[1].where.text) == ("Murder Row", "Run next, 5 items")
-      and plain(lines[1].where.color) == [0.67, 0.83, 0.45], (lines[1].what.text, lines[1].where.text, plain(lines[1].where.color)))
-check("its items are set in below it", plain(lines[1].what.points.LEFT)[0] == 8 and plain(lines[2].what.points.LEFT)[0] == 20)
+get = w.pages.get
+shown = lambda: [l for l in get.lines.values() if l.shown]
+labels = lambda: [get.tabs[k].text for k in ("dungeons", "raids", "other")]
+opened = lambda: [k for k, t in get.tabs.items() if t.line.shown]
+check("To get opens on the dungeons if there are any, with the best one first", opened() == ["dungeons"]
+      and (shown()[0].what.text, shown()[0].where.text) == ("Murder Row", "Run next, 5 items"), (opened(), shown()[0].what.text))
+check("in the accent color, unlike the next one", plain(shown()[0].where.color) == [0.67, 0.83, 0.45]
+      and plain(shown()[6].where.color) != [0.67, 0.83, 0.45], shown()[6].what.text)
+check("its tabs count the items", labels() == ["Dungeons (12)", "Raids (0)", "Other (2)"], labels())
+click(get.tabs.raids)
+check("an empty tab says so", opened() == ["raids"] and [l.what.text for l in shown()] == ["Nothing left to get from raids."])
+click(get.tabs.other)
+check("crafted and what to buy are under Other", shown()[0].what.text == "Crafted" and any(l.what.text == "Buy later" for l in shown()))
+click(get.tabs.dungeons)
 click(w.tabs.gear)
 
 # Import window
