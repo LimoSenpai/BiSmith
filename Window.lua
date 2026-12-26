@@ -76,6 +76,12 @@ local function NameColor(row)
 end
 
 local function PlaceText(row)
+    if row.tooLow then
+        return ('Owned, too low: %d of %d'):format(row.level, row.target)
+    end
+    if row.accepted then
+        return ('Owned, good enough: %d of %d'):format(row.level, row.target)
+    end
     return row.owned and 'Owned' or row.place
 end
 
@@ -142,6 +148,21 @@ local function RowFrame(parent, height)
             ns.Refresh()
         elseif row and row.dropID then
             ns.OpenJournal(row.dropID)
+        end
+    end)
+    frame:SetScript('OnMouseUp', function(self, button)
+        local row = self.row
+        if button == 'RightButton' and row and (row.tooLow or row.accepted) then
+            MenuUtil.CreateContextMenu(self, function(_, menu)
+                menu:CreateTitle(row.name)
+                menu:CreateCheckbox(('Good enough for me at %d'):format(row.level), function()
+                    return row.accepted == true
+                end, function()
+                    ns.SetAccepted(row, not row.accepted)
+                    ns.Refresh()
+                    return MenuResponse.CloseAll
+                end)
+            end)
         end
     end)
     return frame
@@ -215,6 +236,11 @@ local function BuildSlim(parent)
         frame.check:SetDesaturated(true)
         frame.check:SetSize(12, 12)
         frame.check:SetPoint('LEFT', 7, 0)
+        frame.low = frame:CreateTexture(nil, 'ARTWORK')
+        frame.low:SetTexture(MEDIA .. 'up.png')
+        frame.low:SetVertexColor(unpack(COLORS.missing))
+        frame.low:SetSize(12, 12)
+        frame.low:SetPoint('LEFT', 7, 0)
         ns.WithAccent(function(r, g, b)
             frame.check:SetVertexColor(r, g, b)
         end)
@@ -240,7 +266,8 @@ local function BuildSlim(parent)
             frame:SetShown(row ~= nil)
             if row then
                 frame.selected:SetShown(i == picked)
-                frame.check:SetShown(row.owned)
+                frame.check:SetShown(row.owned and not row.tooLow)
+                frame.low:SetShown(row.tooLow == true)
                 frame.icon:SetTexture(row.icon)
                 frame.icon:SetDesaturated(not row.owned)
                 frame.name:SetText(row.name)
@@ -257,10 +284,10 @@ local function BuildSlim(parent)
         if row then
             lines[1]:SetText(row.name)
             Color(lines[1], NameColor(row))
-            local about = { row.slot, row.level and tostring(row.level) or nil }
+            local about = { row.slot, not row.tooLow and not row.accepted and row.level and tostring(row.level) or nil }
             table.insert(about, PlaceText(row))
             lines[2]:SetText(table.concat(about, '  ·  '))
-            Color(lines[2], COLORS.gray)
+            Color(lines[2], row.tooLow and COLORS.missing or COLORS.gray)
             local n = 3
             for _, extra in ipairs({
                 { row.enchant, COLORS.enchant },
@@ -320,7 +347,10 @@ local function BuildSheet(parent)
             frame.row = row
             frame:SetShown(row ~= nil)
             if row then
-                if row.owned then
+                if row.tooLow then
+                    frame.border:SetColorTexture(unpack(COLORS.missing))
+                    frame.level:SetTextColor(unpack(COLORS.missing))
+                elseif row.owned then
                     frame.border:SetColorTexture(r, g, b)
                     frame.level:SetTextColor(r, g, b)
                 else
@@ -333,7 +363,7 @@ local function BuildSheet(parent)
                 frame.lines[1]:SetText(row.name)
                 Color(frame.lines[1], NameColor(row))
                 frame.lines[2]:SetText(row.slot .. '  ·  ' .. PlaceText(row))
-                Color(frame.lines[2], COLORS.gray)
+                Color(frame.lines[2], row.tooLow and COLORS.missing or COLORS.gray)
 
                 -- What is missing comes first, then what is wrong, since the line may be cut off
                 local texts, wrong, others = {}, {}, {}
@@ -416,7 +446,9 @@ local function BuildTable(parent)
                 frame.level:SetText(row.level or '')
                 Color(frame.level, COLORS.gray)
                 cells[3]:SetText(PlaceText(row))
-                if row.owned then
+                if row.tooLow then
+                    Color(cells[3], COLORS.missing)
+                elseif row.owned then
                     cells[3]:SetTextColor(ns.Accent())
                 else
                     Color(cells[3], COLORS.gray)
@@ -786,7 +818,7 @@ function ns.Refresh()
         window.footer:SetText(#rows > 0 and 'Nothing to add right now' or '')
         Color(window.footer, COLORS.gray)
     end
-    window.count:SetText(#rows > 0 and ('%d of %d owned'):format(#rows - missing, #rows) or '')
+    window.count:SetText(#rows > 0 and ('%d of %d done'):format(#rows - missing, #rows) or '')
 end
 
 function ns.IsOpen()

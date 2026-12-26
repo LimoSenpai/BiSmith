@@ -164,7 +164,8 @@ C_Item = {
     GetItemInfo = function(i) local n = names[id(i)]; if n then return n, "|Hitem:" .. id(i) .. "|h[" .. n .. "]|h", 4 end end,
     GetItemInfoInstant = function(i) return id(i), "", "", "", 1000 + id(i), weapons[id(i)] and 2 or 4, 0 end,
     GetItemIconByID = function(i) return 1000 + i end,
-    GetDetailedItemLevelInfo = function() return 344 end,
+    GetDetailedItemLevelInfo = function(l) return levelOf and levelOf(l) or 344 end,
+    GetItemUpgradeInfo = function(l) return upgradeOf and upgradeOf(l) end,
     GetItemNumSockets = function(l) return sockets[id(l)] or 1 end,
     DoesItemExistByID = function(i) return not unknownItems[i] end,
 }
@@ -180,9 +181,11 @@ C_Container = { GetContainerNumSlots = function(b) return b == 0 and #bags or 0 
     GetContainerItemLink = function(_, s) return bags[s] end }
 
 -- Menus: remembers the entries, so that a test can pick one
+MenuResponse = { CloseAll = 2 }
 MenuUtil = { CreateContextMenu = function(owner, build)
     menu = { titles = {}, radios = {} }
     build(owner, { CreateTitle = function(_, t) table.insert(menu.titles, t) end, CreateDivider = function() end,
+        CreateCheckbox = function(_, label, isOn, pick) menu.checkbox = { label = label, isOn = isOn, pick = pick } end,
         CreateRadio = function(_, label, isOn, pick) table.insert(menu.radios, { label = label, isOn = isOn, pick = pick }) end })
 end }
 

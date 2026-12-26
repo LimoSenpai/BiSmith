@@ -34,6 +34,7 @@ white(bars([(x, y, x + 5, y + 3) for x in (2, 9) for y in (2, 6.5, 11)]), 32, "v
 white(bars([(1, y, 15, y + 1.4) for y in (3, 7.3, 11.6)] + [(5.5, 3, 6.5, 13)]), 32, "view-table.png")
 white(lambda d: d.ellipse((24, 24, 488, 488), fill=255), 32, "dot.png")
 white(lambda d: d.ellipse((24, 24, 488, 488), outline=255, width=92), 32, "ring.png")
+white(lambda d: d.polygon([(256, 40), (472, 270), (330, 270), (330, 472), (182, 472), (182, 270), (40, 270)], fill=255), 32, "up.png")
 
 
 def cog(d):

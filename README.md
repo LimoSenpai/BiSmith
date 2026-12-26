@@ -17,6 +17,8 @@ It shows the best gear for your spec, what you already own, where to get the res
 - **Import** takes a pasted SimulationCraft gear list. Items it does not know are marked, not guessed.
 - Item tooltips everywhere say **BiS for you** if the item is on your list, and an alert tells you when one drops for you or can be rolled for. Both can be turned off in the options.
 
+An item you own below the item level of the list is not done yet: it has a yellow arrow in the slim list, and all views say "Owned, too low" with both levels. **To get** puts it under **Upgrade** if yours can still reach the level. Right-click it and tick **Good enough for me** if you don't want a better one. That is saved for each character.
+
 In the slim list a filled dot means done, yellow means missing on gear you own, hollow gray means you don't have the item yet, and a hollow dot in your class color means something else is on it.
 
 ## Credit

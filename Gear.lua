@@ -167,6 +167,65 @@ function ns.BuildLink(item)
 end
 
 -------------------------------------------------------------------------------
+-- Is the one you own good enough?
+-------------------------------------------------------------------------------
+
+-- For any version of a listed item, yours or one that just dropped:
+-- is its item level too low for the list, its level, and the level the list asks for.
+-- Without a level to compare with, it is never too low.
+function ns.TooLow(item, link)
+    local level = C_Item.GetDetailedItemLevelInfo(link)
+    -- Without bonus numbers the list doesn't say which version it means
+    local target = item.bonus and C_Item.GetDetailedItemLevelInfo(ns.BuildLink(item))
+    return level ~= nil and target ~= nil and level < target, level, target
+end
+
+-- Can this very item still reach the level, or do you need another one?
+local function CanReach(item, link, target)
+    if item.kind == 'crafted' then
+        return true -- By recrafting
+    end
+    local mine = C_Item.GetItemUpgradeInfo(link)
+    if not mine then
+        return false
+    elseif (mine.maxItemLevel or 0) > 0 then
+        return mine.maxItemLevel >= target
+    end
+    -- The game doesn't always know the highest level. The same track goes equally far,
+    -- but some drops are above the end of their track.
+    local listed = C_Item.GetItemUpgradeInfo(ns.BuildLink(item))
+    return listed ~= nil and mine.trackString ~= nil and mine.trackString == listed.trackString
+        and (listed.currentLevel or 0) <= (mine.maxLevel or 0)
+end
+
+-- What you ticked off yourself, for this character: itemID -> the level that is enough for you
+local function Accepted()
+    local character = UnitGUID('player')
+    local db = ns.db.characters
+    db[character] = db[character] or {}
+    db[character].accepted = db[character].accepted or {}
+    return db[character].accepted
+end
+
+-- Ticks off an item that is too low, or takes the tick away again.
+-- A better copy keeps the tick, a worse one doesn't.
+function ns.SetAccepted(row, on)
+    Accepted()[row.id] = on and row.level or nil
+end
+
+-- Takes the copy with the highest level out of the list. Of equal ones, the first.
+local function TakeBest(links)
+    local best, highest
+    for i, link in ipairs(links or {}) do
+        local level = C_Item.GetDetailedItemLevelInfo(link) or 0
+        if not best or level > highest then
+            best, highest = i, level
+        end
+    end
+    return best and table.remove(links, best)
+end
+
+-------------------------------------------------------------------------------
 -- Enchants
 -------------------------------------------------------------------------------
 
@@ -430,6 +489,12 @@ local function SetPlace(row, item)
     row.place = text or (row.kind == 'crafted' and 'Crafted') or 'Source unknown'
 end
 
+-- What a row still needs is in row.need:
+--   get       you don't have it, or yours can't reach the level of the list
+--   upgrade   yours is too low, but can be upgraded or recrafted
+--   nil       nothing, it is good enough
+-- row.tooLow is true for an item you own below the level of the list, row.target.
+-- row.accepted is true instead if you ticked it off yourself. Then it needs nothing.
 function ns.BuildRows()
     local list, title = ns.CurrentList()
     local owned = OwnedItems()
@@ -440,10 +505,11 @@ function ns.BuildRows()
                 local row = { slot = slot.label, item = item, name = item.name }
                 if item.unmatched then
                     row.unmatched, row.icon, row.place = true, UNKNOWN_ICON, 'Item not recognized'
+                    row.need = 'get'
                 else
                     row.id = item.id
                     -- Two rows with the same item need two of them
-                    local link = owned[item.id] and table.remove(owned[item.id], 1)
+                    local link = TakeBest(owned[item.id])
                     local on = link and ns.ReadLink(link)
                     row.owned = link ~= nil
                     row.link = link or ns.BuildLink(item)
@@ -451,7 +517,15 @@ function ns.BuildRows()
                     row.name = name or item.name or ('Item ' .. item.id)
                     row.quality = quality
                     row.icon = C_Item.GetItemIconByID(item.id) or UNKNOWN_ICON
-                    row.level = C_Item.GetDetailedItemLevelInfo(row.link)
+                    row.tooLow, row.level, row.target = ns.TooLow(item, row.link)
+                    if link and row.tooLow and row.level >= (Accepted()[item.id] or math.huge) then
+                        row.tooLow, row.accepted = false, true
+                    end
+                    if not link then
+                        row.need = 'get'
+                    elseif row.tooLow then
+                        row.need = CanReach(item, link, row.target) and 'upgrade' or 'get'
+                    end
                     row.enchant = EnchantExtra(item, link, on)
                     row.gem = GemExtra(item, link, on)
                     row.embellishment = EmbellishmentExtra(item, link, on)
@@ -534,14 +608,21 @@ end
 -- Groups of lines: { title, note, lines = { { what, where, row } } }
 function ns.ToGet(rows)
     local raids, groups = {}, {}
-    local others = { dungeon = {}, crafted = {}, world = {}, unknown = {}, unmatched = {} }
+    local others = { upgrade = {}, dungeon = {}, crafted = {}, world = {}, unknown = {}, unmatched = {} }
     local missing = 0
 
     for _, row in ipairs(rows) do
-        if not row.owned then
+        if row.need then
             missing = missing + 1
+            local levels = row.tooLow and ('%d of %d'):format(row.level, row.target)
             local line = { what = row.name, where = row.place, row = row }
-            if row.unmatched then
+            if levels then
+                line.where = levels .. '  ·  ' .. row.place
+            end
+            if row.need == 'upgrade' then
+                line.where = row.kind == 'crafted' and levels .. ', recraft' or levels
+                table.insert(others.upgrade, line)
+            elseif row.unmatched then
                 line.where = row.slot
                 table.insert(others.unmatched, line)
             elseif row.kind == 'raid' then
@@ -566,6 +647,7 @@ function ns.ToGet(rows)
             table.insert(groups, { title = title, note = note, lines = lines })
         end
     end
+    Group('Upgrade', 'you own these', others.upgrade)
     Group('World bosses', nil, others.world)
     Group('Mythic+ dungeons', nil, others.dungeon)
     Group('Crafted', nil, others.crafted)
