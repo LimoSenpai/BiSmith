@@ -10,11 +10,11 @@ It shows the best gear for your spec, what you already own, where to get the res
 - The minimap button opens it too. Middle-click it for **To get**, right-click it for the options, and drag it to move it. You can turn it off in the options.
 - The cog in the title, or `/bismith options`, opens the options.
 - The three small buttons in the title switch between **Slim list**, **Character sheet** and **Wide table**.
-- **To get** lists what is missing by raid, dungeons and crafted, what to upgrade, and what to buy now and later.
+- **To get** lists what is missing by raid, dungeons and crafted, and what to buy now and later.
 - **List** picks a ready-made list: Overall, Raid or Mythic+.
 - **Import** takes a pasted SimulationCraft gear list. Items it does not know are marked, not guessed.
 
-An item you own below the item level of the list is not done yet: it has a yellow arrow in the slim list, and all views say "Owned, too low" with both levels.
+An item you own below the item level of the list is not done yet: it has a yellow arrow in the slim list, and all views say "Owned, too low" with both levels. **To get** puts it under **Upgrade** if yours can still reach the level.
 
 In the slim list a filled dot means done, yellow means missing on gear you own, hollow gray means you don't have the item yet, and a hollow dot in your class color means something else is on it.
 
