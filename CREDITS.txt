@@ -1,0 +1,10 @@
+BiSmith's own code and pictures are under the MIT License, see LICENSE.
+
+The ready-made lists in Data/ are the picks of the gear guides on Icy Veins:
+https://www.icy-veins.com
+They are used with the permission of Icy Veins and are not covered by the MIT
+License. If you want to use them elsewhere, ask Icy Veins. Each list in Data/
+names the address of the guide it comes from.
+
+BiSmith is not made or endorsed by Icy Veins or Blizzard Entertainment.
+World of Warcraft and the names in it belong to Blizzard Entertainment.

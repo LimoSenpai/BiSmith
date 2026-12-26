@@ -22,4 +22,6 @@ First version, 0.1.0.
 - Items from your list say "BiS for you" in their tooltip, wherever you see them: bags, loot, links, vendors and the Adventure Guide.
 - An alert when an item from your list drops: a message and a sound when you can roll for it, and when you get it.
 - A small options window, where you can turn the minimap button, the "BiS for you" line and the drop alerts off. Open it with the cog in the title or `/bismith options`.
+- "Link to this guide" in the list menu shows the address of the Icy Veins guide your list comes from, ready to copy.
+- BiSmith now has a licence (MIT) and a credits file.
 - For the developer: `python tools/build_lists.py --all` rebuilds the lists in `Data/`. Players never need it.
