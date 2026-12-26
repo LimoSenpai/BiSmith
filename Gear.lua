@@ -167,6 +167,71 @@ function ns.BuildLink(item)
 end
 
 -------------------------------------------------------------------------------
+-- Is the one you own good enough?
+-------------------------------------------------------------------------------
+
+-- For any version of a listed item, yours or one that just dropped:
+-- is its item level too low for the list, its level, and the level the list asks for.
+-- Without a level to compare with, it is never too low.
+function ns.TooLow(item, link)
+    local level = C_Item.GetDetailedItemLevelInfo(link)
+    -- Without bonus numbers the list doesn't say which version it means
+    local target = item.bonus and C_Item.GetDetailedItemLevelInfo(ns.BuildLink(item))
+    return level ~= nil and target ~= nil and level < target, level, target
+end
+
+-- Can this very item still reach the level, or do you need another one?
+local function CanReach(item, link, target)
+    if item.kind == 'crafted' then
+        return true -- By recrafting
+    end
+    local mine = C_Item.GetItemUpgradeInfo(link)
+    if not mine then
+        return false
+    elseif (mine.maxItemLevel or 0) > 0 then
+        return mine.maxItemLevel >= target
+    end
+    -- The game doesn't always know the highest level. The same track goes equally far,
+    -- but some drops are above the end of their track.
+    local listed = C_Item.GetItemUpgradeInfo(ns.BuildLink(item))
+    return listed ~= nil and mine.trackString ~= nil and mine.trackString == listed.trackString
+        and (listed.currentLevel or 0) <= (mine.maxLevel or 0)
+end
+
+-- What you ticked off yourself, for this character: itemID -> the level that is enough for you
+local function Accepted()
+    local character = UnitGUID('player')
+    local db = ns.db.characters
+    db[character] = db[character] or {}
+    db[character].accepted = db[character].accepted or {}
+    return db[character].accepted
+end
+
+-- Ticks off an item that is too low, or takes the tick away again.
+-- A better copy keeps the tick, a worse one doesn't.
+function ns.SetAccepted(row, on)
+    Accepted()[row.id] = on and row.level or nil
+end
+
+-- Whether you ticked off this item, and a copy with this level is enough for you.
+function ns.IsAccepted(itemID, level)
+    local enough = Accepted()[itemID]
+    return enough ~= nil and level ~= nil and level >= enough
+end
+
+-- Takes the copy with the highest level out of the list. Of equal ones, the first.
+local function TakeBest(links)
+    local best, highest
+    for i, link in ipairs(links or {}) do
+        local level = C_Item.GetDetailedItemLevelInfo(link) or 0
+        if not best or level > highest then
+            best, highest = i, level
+        end
+    end
+    return best and table.remove(links, best)
+end
+
+-------------------------------------------------------------------------------
 -- Enchants
 -------------------------------------------------------------------------------
 
@@ -211,6 +276,101 @@ local function SameEnchant(want, enchantID, text)
     end
     local game = want.spell and C_Spell.GetSpellName(want.spell) or want.id and C_Item.GetItemInfo(want.id)
     return text == want.name or text == game or (game ~= nil and text == game:match(' %- (.+)$'))
+end
+
+-------------------------------------------------------------------------------
+-- What you are wearing
+-------------------------------------------------------------------------------
+
+-- Where the game puts each slot, and whether it takes an enchant this season.
+-- An off hand takes one only if it is a weapon.
+local WORN = {
+    { id = 1, key = 'HEAD', enchant = true },
+    { id = 2, key = 'NECK' },
+    { id = 3, key = 'SHOULDER', enchant = true },
+    { id = 15, key = 'BACK' },
+    { id = 5, key = 'CHEST', enchant = true },
+    { id = 9, key = 'WRIST' },
+    { id = 10, key = 'HANDS' },
+    { id = 6, key = 'WAIST' },
+    { id = 7, key = 'LEGS', enchant = true },
+    { id = 8, key = 'FEET', enchant = true },
+    { id = 11, key = 'FINGER', enchant = true },
+    { id = 12, key = 'FINGER', enchant = true },
+    { id = 13, key = 'TRINKET' },
+    { id = 14, key = 'TRINKET' },
+    { id = 16, key = 'MAINHAND', enchant = true },
+    { id = 17, key = 'OFFHAND', enchant = 'weapon' },
+}
+
+local function TakesEnchant(slot, link)
+    if slot.enchant == 'weapon' then
+        return select(6, C_Item.GetItemInfoInstant(link)) == Enum.ItemClass.Weapon
+    end
+    return slot.enchant == true
+end
+
+-- Worn items with no enchant or with empty sockets, unless their own row already says so.
+-- Rows for an item you don't have yet get a mark if what you wear in that slot lacks the same.
+function ns.WornGaps(rows)
+    local gaps = {}
+    -- Gear you level in is replaced too soon to be worth it
+    if UnitLevel('player') < GetMaxLevelForPlayerExpansion() then
+        return gaps
+    end
+    local labels = {}
+    for _, slot in ipairs(ns.SLOTS) do
+        labels[slot.key] = slot.label
+    end
+    local seen = {}
+    local function OwnRow(link)
+        for _, row in ipairs(rows) do
+            if row.owned and row.link == link and not seen[row] then
+                seen[row] = true
+                return row
+            end
+        end
+    end
+    -- Only on rows in the state "later". wornLacks is what is there now, in words
+    local function Mark(key, extra, now)
+        for _, row in ipairs(rows) do
+            local on = row.item.slot == key and row[extra]
+            if on and on.state == 'later' and not on.wornLacks then
+                on.wornLacks = now
+                return
+            end
+        end
+    end
+
+    for _, slot in ipairs(WORN) do
+        local link = GetInventoryItemLink('player', slot.id)
+        if link then
+            local on, own = ns.ReadLink(link), OwnRow(link)
+            local function Told(extra)
+                return own and own[extra] and own[extra].state == 'missing'
+            end
+            local noEnchant = not on.enchant and TakesEnchant(slot, link) and not Told('enchant')
+            local empty = Told('gem') and 0 or math.max(0, (C_Item.GetItemNumSockets(link) or 0) - #on.gems)
+            if noEnchant or empty > 0 then
+                local name, _, quality = C_Item.GetItemInfo(link)
+                table.insert(gaps, {
+                    slot = labels[slot.key],
+                    link = link,
+                    name = name or link:match('%[(.-)%]') or 'Item',
+                    quality = quality,
+                    noEnchant = noEnchant,
+                    emptySockets = empty,
+                })
+                if noEnchant then
+                    Mark(slot.key, 'enchant', 'none')
+                end
+                if empty > 0 then
+                    Mark(slot.key, 'gem', 'empty socket')
+                end
+            end
+        end
+    end
+    return gaps
 end
 
 -------------------------------------------------------------------------------
@@ -335,6 +495,12 @@ local function SetPlace(row, item)
     row.place = text or (row.kind == 'crafted' and 'Crafted') or 'Source unknown'
 end
 
+-- What a row still needs is in row.need:
+--   get       you don't have it, or yours can't reach the level of the list
+--   upgrade   yours is too low, but can be upgraded or recrafted
+--   nil       nothing, it is good enough
+-- row.tooLow is true for an item you own below the level of the list, row.target.
+-- row.accepted is true instead if you ticked it off yourself. Then it needs nothing.
 function ns.BuildRows()
     local list, title = ns.CurrentList()
     local owned = OwnedItems()
@@ -345,10 +511,11 @@ function ns.BuildRows()
                 local row = { slot = slot.label, item = item, name = item.name }
                 if item.unmatched then
                     row.unmatched, row.icon, row.place = true, UNKNOWN_ICON, 'Item not recognized'
+                    row.need = 'get'
                 else
                     row.id = item.id
                     -- Two rows with the same item need two of them
-                    local link = owned[item.id] and table.remove(owned[item.id], 1)
+                    local link = TakeBest(owned[item.id])
                     local on = link and ns.ReadLink(link)
                     row.owned = link ~= nil
                     row.link = link or ns.BuildLink(item)
@@ -356,7 +523,15 @@ function ns.BuildRows()
                     row.name = name or item.name or ('Item ' .. item.id)
                     row.quality = quality
                     row.icon = C_Item.GetItemIconByID(item.id) or UNKNOWN_ICON
-                    row.level = C_Item.GetDetailedItemLevelInfo(row.link)
+                    row.tooLow, row.level, row.target = ns.TooLow(item, row.link)
+                    if link and row.tooLow and ns.IsAccepted(item.id, row.level) then
+                        row.tooLow, row.accepted = false, true
+                    end
+                    if not link then
+                        row.need = 'get'
+                    elseif row.tooLow then
+                        row.need = CanReach(item, link, row.target) and 'upgrade' or 'get'
+                    end
                     row.enchant = EnchantExtra(item, link, on)
                     row.gem = GemExtra(item, link, on)
                     row.embellishment = EmbellishmentExtra(item, link, on)
@@ -366,14 +541,14 @@ function ns.BuildRows()
             end
         end
     end
-    return rows, title
+    return rows, title, ns.WornGaps(rows)
 end
 
 -------------------------------------------------------------------------------
 -- To get
 -------------------------------------------------------------------------------
 
-function ns.AddNow(rows)
+function ns.AddNow(rows, gaps)
     local parts = {}
     for _, row in ipairs(rows) do
         for _, extra in ipairs({
@@ -384,6 +559,14 @@ function ns.AddNow(rows)
             if extra[1] and extra[1].state == 'missing' then
                 table.insert(parts, row.slot:lower() .. ' ' .. extra[2])
             end
+        end
+    end
+    for _, gap in ipairs(gaps or {}) do
+        if gap.noEnchant then
+            table.insert(parts, gap.slot:lower() .. ' enchant')
+        end
+        if gap.emptySockets > 0 then
+            table.insert(parts, gap.slot:lower() .. ' gem')
         end
     end
     return parts
@@ -457,7 +640,7 @@ local function DungeonGroups(items)
             byName[key] = group
             table.insert(groups, group)
         end
-        line.where = line.row.slot .. (catalyst and ', then Catalyst' or '')
+        line.where = (line.levels and line.levels .. '  ·  ' or '') .. line.row.slot .. (catalyst and ', then Catalyst' or '')
         table.insert(group.lines, line)
     end
     table.sort(groups, function(a, b)
@@ -476,14 +659,21 @@ end
 -- "page" is the part of "To get" it belongs to: dungeons, raids, or nil for the rest.
 function ns.ToGet(rows)
     local raids, groups = {}, {}
-    local others = { dungeon = {}, crafted = {}, world = {}, unknown = {}, unmatched = {} }
+    local others = { upgrade = {}, dungeon = {}, crafted = {}, world = {}, unknown = {}, unmatched = {} }
     local missing = 0
 
     for _, row in ipairs(rows) do
-        if not row.owned then
+        if row.need then
             missing = missing + 1
-            local line = { what = row.name, where = row.place, row = row }
-            if row.unmatched then
+            local levels = row.tooLow and ('%d of %d'):format(row.level, row.target)
+            local line = { what = row.name, where = row.place, row = row, levels = levels }
+            if levels then
+                line.where = levels .. '  ·  ' .. row.place
+            end
+            if row.need == 'upgrade' then
+                line.where = row.kind == 'crafted' and levels .. ', recraft' or levels
+                table.insert(others.upgrade, line)
+            elseif row.unmatched then
                 line.where = row.slot
                 table.insert(others.unmatched, line)
             elseif row.kind == 'raid' then
@@ -508,6 +698,7 @@ function ns.ToGet(rows)
             table.insert(groups, { title = title, note = note, lines = lines, page = page })
         end
     end
+    Group('Upgrade', 'you own these', others.upgrade)
     Group('World bosses', nil, others.world, 'raids')
     for _, group in ipairs(DungeonGroups(others.dungeon)) do
         table.insert(groups, group)
@@ -523,4 +714,22 @@ function ns.ToGet(rows)
     -- Embellishments are part of the crafted items above
     Group('Buy later', 'when you have the item', Extras(rows, 'later', false))
     return groups, missing
+end
+
+-- The same worn items as a group for "To get". It comes first: you can do this right away.
+function ns.AddWornGroup(groups, gaps)
+    local worn = {}
+    for _, gap in ipairs(gaps or {}) do
+        local lacks = {}
+        if gap.noEnchant then
+            table.insert(lacks, 'no enchant')
+        end
+        if gap.emptySockets > 0 then
+            table.insert(lacks, gap.emptySockets == 1 and 'empty socket' or gap.emptySockets .. ' empty sockets')
+        end
+        table.insert(worn, { what = gap.name, where = gap.slot .. ': ' .. table.concat(lacks, ', '), row = gap })
+    end
+    if #worn > 0 then
+        table.insert(groups, 1, { title = 'Other gear you wear', note = 'not finished', lines = worn })
+    end
 end

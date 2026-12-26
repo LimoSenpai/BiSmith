@@ -100,6 +100,7 @@ end
 local function IsOurs()
     return owner ~= nil and GameTooltip:GetOwner() == owner
 end
+ns.IsRowTooltip = IsOurs
 
 -- The game hides some sizes from addons while you fight. Then it can't be calculated with.
 local function Known(...)
@@ -229,6 +230,10 @@ function ns.ShowItem(frame)
         end
         GameTooltip:Show()
         GameTooltip_ShowCompareItem(GameTooltip)
+    end
+    if row.tooLow or row.accepted then
+        GameTooltip:AddLine('Right-click to ' .. (row.tooLow and 'tick it off anyway' or 'take the tick away'), 0.5, 0.5, 0.5)
+        GameTooltip:Show()
     end
     PlaceTips()
     SizesChanged()

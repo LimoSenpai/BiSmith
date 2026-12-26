@@ -74,6 +74,35 @@ check("two rows with one item need two of it", c.do('''
     choice.import = { { slot = "FINGER", id = 268252 }, { slot = "FINGER", id = 268252 } }
     local r = ns.BuildRows(); choice.list = "overall"; return r[1].owned and not r[2].owned''') is True)
 
+# Other gear you wear. 900 and up are on no list.
+WORN = "sockets = setmetatable({}, { __index = function() return 0 end })\n" + """
+for slot, link in pairs({ [1] = "271492:7001:240967", [2] = "902::1", [3] = "903", [5] = "271495", [9] = "909", [15] = "915",
+    [7] = "907:7002", [11] = "911", [12] = "912:7002", [16] = "916:7002", [17] = "917", [4] = "904" }) do
+    equipped[slot] = "|cff|Hitem:" .. link .. "|h[Item " .. slot .. "]|h|r"
+end
+sockets[902], sockets[909] = 2, 1
+"""
+gaps = lambda c: {g["slot"]: (g["noEnchant"], g["emptySockets"]) for g in plain(c.do("rows, _, gaps = ns.BuildRows(); return gaps"))}
+c = Client(WORN)
+found = gaps(c)
+check("only worn gear that can be enchanted or has an empty socket is named",
+      found == {"Neck": (False, 1), "Shoulder": (True, 0), "Wrist": (False, 1), "Ring": (True, 0)}, found)
+check("a listed item that already says so is not named twice", plain(c.do("return ns.AddNow(rows, gaps)")).count("chest enchant") == 1)
+check("add now names the other gear too", plain(c.do("return ns.AddNow(rows, gaps)"))
+      == ["chest enchant", "neck gem", "shoulder enchant", "wrist gem", "ring enchant"], plain(c.do("return ns.AddNow(rows, gaps)")))
+R = plain(c.g.rows)
+rings = [r["enchant"].get("wornLacks") for r in R if r["slot"] == "Ring"]
+check("one bare ring marks one ring row", rings == ["none", None], rings)
+check("the shoulder row is marked, the legs row is not", [r["enchant"].get("wornLacks") for r in R if r["slot"] in ("Shoulder", "Legs")] == ["none", None])
+G = plain(c.do("local g = ns.ToGet(rows); ns.AddWornGroup(g, gaps); return g"))
+worn = G[0]
+check("To get says what each one lacks", [l["where"] for l in worn["lines"]]
+      == ["Neck: empty socket", "Shoulder: no enchant", "Wrist: empty socket", "Ring: no enchant"], worn)
+c.do("weapons[917] = true")
+check("an off hand weapon needs an enchant, a shield or held item does not", gaps(c).get("Off hand") == (True, 0))
+c.do("level = 80")
+check("no warnings while leveling", gaps(c) == {})
+
 # To get
 c = Client(SETUP)
 c.do("rows = ns.BuildRows(); groups, missing = ns.ToGet(rows)")
@@ -130,6 +159,52 @@ check("without journal data the list's source stays", place(268253)["place"] == 
 calls = j.calls; c.open(); c.open(); g.runTimers(5)
 check("the journal is read once per session", j.calls == calls)
 check("the last two pages of the journal are enough", c.do("return ns.JournalPlace(158366).instance") == "Temple of Sethraliss")
+
+# Item level. Bonus numbers 1 to 3 are versions of level 250, 321 and 334; the list asks for 334.
+c = Client(f"""
+levels = {{ [1] = 250, [2] = 321, [3] = 334 }}
+levelOf = function(l) if l:find("Hitem") then return levels[tonumber(l:match(":(%d+)|h"))] end return 334 end
+function have(id, version) return "|Hitem:" .. id .. "::::::::90:254:::1:" .. version .. "|h[x]|h" end
+""")
+c.do("""
+    function try(item, versions, upgrade)
+        upgradeOf, bags = upgrade, {}
+        for i, version in ipairs(versions) do bags[i] = have(item.id, version) end
+        local choice = ns.Choice(); choice.list, choice.import = "import", { item }
+        local rows = ns.BuildRows(); return rows[1], (ns.ToGet(rows))
+    end
+    function drop() return { slot = "HEAD", id = 5, name = "Hat", kind = "raid", source = "Boss", bonus = "3" } end""")
+
+
+def attempt(code):
+    c.do("row, groups = try(" + code + ")")
+    return plain(c.g.row), [(g["title"], g["lines"][0]["where"]) for g in plain(c.g.groups)]
+
+
+r, get = attempt("drop(), { 1 }")
+check("a level 250 copy is owned but too low", r["owned"] and r["tooLow"] and (r["level"], r["target"], r["need"]) == (250, 334, "get"), r)
+check("and still has to be found", get == [("Raid", "250 of 334  ·  Boss")], get)
+r, get = attempt("drop(), { 3 }")
+check("the listed level is good enough", not r["tooLow"] and "need" not in r and get == [], (r, get))
+r, get = attempt("drop(), { 1, 3, 2 }")
+check("the best copy counts", r["level"] == 334 and "need" not in r, r)
+r, get = attempt("drop(), { 2 }, function() return { maxItemLevel = 334 } end")
+check("one that can reach the level is an upgrade", r["need"] == "upgrade" and get == [("Upgrade", "321 of 334")], get)
+r, get = attempt("drop(), { 1 }, function() return { maxItemLevel = 308 } end")
+check("one on a lower track is not", r["need"] == "get", r)
+track = "drop(), {{ 2 }}, function(l) return {{ maxItemLevel = 0, trackString = 'Myth', maxLevel = 6, currentLevel = l:find('Hitem') and 2 or {} }} end"
+check("without a highest level, the same track is an upgrade", attempt(track.format(6))[0]["need"] == "upgrade")
+check("but not to a drop above the end of the track", attempt(track.format(9))[0]["need"] == "get")
+r, get = attempt("{ slot = 'WRIST', id = 6, kind = 'crafted', bonus = '3' }, { 1 }")
+check("a crafted item is recrafted", r["need"] == "upgrade" and get == [("Upgrade", "250 of 334, recraft")], get)
+dungeon = "{ slot = 'BACK', id = 7, kind = 'dungeon', source = 'Murder Row', bonus = '3' }, { 1 }"
+r, get = attempt(dungeon)
+check("a dungeon item that is too low counts for that dungeon, levels before the slot", get == [("Murder Row", "250 of 334  ·  Back")], get)
+c.do("ns.SetAccepted(row, true)")
+check("until you tick it off", attempt(dungeon)[1] == [])
+r, get = attempt("{ slot = 'HEAD', id = 5 }, { 1 }")
+check("a list without a level accepts any copy", not r["tooLow"] and "need" not in r, r)
+check("levels that are still loading are never too low", c.do("levelOf = nil; C_Item.GetDetailedItemLevelInfo = function() end; return ns.TooLow(drop(), have(5, 1))")[0] is False)
 
 # Import
 c = Client(SETUP + "\nunknownItems[999999] = true; names[268253] = 'Silken Voodoo Drape'")

@@ -8,7 +8,7 @@ w = c.open()
 click = lambda b: b.Fire(b, "OnClick")
 page = lambda: [k for k, p in w.pages.items() if p.shown]
 check("opens as the slim list, 384 x 636", (w.shown, w.w, w.h, page()) == (True, 384, 636, ["slim"]), (w.w, w.h, page()))
-check("the footer says what to add and what you own", (w.footer.text, w["count"].text) == ("Add now: chest enchant", "1 of 15 owned"), (w.footer.text, w["count"].text))
+check("the footer says what to add and what you own", (w.footer.text, w["count"].text) == ("Add now: chest enchant", "1 of 15 done"), (w.footer.text, w["count"].text))
 check("the tab counts what is left", w.tabs.get.text == "To get (14)", w.tabs.get.text)
 slim = w.pages.slim
 chest = slim.rows[5]
@@ -42,6 +42,44 @@ for key in ("slim", "sheet", "table"):
     check(f"To get works in the {key} view", page() == ["get"] and lines[0].what.text == "Raid" and len(lines) == 13, page())
     click(w.tabs.gear)
 check("the view and place are saved", (g.BiSmithDB.view, g.BiSmithDB.left, g.BiSmithDB.top) == ("table", 300, 900))
+
+# Owned, but too low
+c2 = Client('bags[1] = "|Hitem:271495::::::::90:254::::|h[Chest]|h"; levelOf = function(l) return l:find("Hitem") and 250 or 334 end')
+w2 = c2.open()
+low, fine = w2.pages.slim.rows[5], slim.rows[5]
+check("too low: an arrow instead of the check", low.low.shown and not low.check.shown and fine.check.shown and not fine.low.shown)
+check("not owned: neither", not slim.rows[1].low.shown and not slim.rows[1].check.shown)
+click(low)
+check("too low: the details say so", w2.pages.slim.details[2].text == "Chest  ·  Owned, too low: 250 of 334", w2.pages.slim.details[2].text)
+check("too low does not count as done", (w2["count"].text, w2.tabs.get.text) == ("0 of 15 done", "To get (15)"))
+click(w2.views.sheet)
+sheet = w2.pages.sheet.rows[5]
+check("sheet: both levels, in yellow", "too low: 250 of 334" in sheet.lines[2].text and plain(sheet.level.color) == [1, 0.76, 0.28])
+click(w2.views.table)
+cell = w2.pages.table.rows[5].cells[3]
+check("table: the same", cell.text == "Owned, too low: 250 of 334" and plain(cell.color) == [1, 0.76, 0.28], cell.text)
+row = w2.pages.table.rows[5]
+row.Fire(row, "OnEnter")
+check("the tooltip says how to tick it off", c2.g.GameTooltip.lines[1] == "Right-click to tick it off anyway")
+row.Fire(row, "OnMouseUp", "LeftButton")
+check("a left click opens no menu", c2.g.menu is None)
+row.Fire(row, "OnMouseUp", "RightButton")
+box = c2.g.menu.checkbox
+check("a right click offers it, not ticked yet", box.label == "Good enough for me at 250" and not box.isOn())
+box.pick()
+check("ticked off: counts as done", (w2["count"].text, w2.tabs.get.text, cell.text)
+      == ("1 of 15 done", "To get (14)", "Owned, good enough: 250 of 334"), (w2["count"].text, cell.text))
+click(w2.views.slim)
+check("ticked off: the check instead of the arrow", low.check.shown and not low.low.shown)
+c2.do('levelOf = function(l) return l:find("Hitem") and 240 or 334 end'); c2.ns.Refresh()
+check("a worse copy is too low again", low.low.shown)
+c2.do('levelOf = function(l) return l:find("Hitem") and 300 or 334 end'); c2.ns.Refresh()
+check("a better copy keeps the tick", low.check.shown)
+low.Fire(low, "OnMouseUp", "RightButton"); c2.g.menu.checkbox.pick()
+check("the tick can be taken away", low.low.shown and w2["count"].text == "0 of 15 done")
+c2.g.menu = None
+other = w2.pages.slim.rows[1]; other.Fire(other, "OnMouseUp", "RightButton")
+check("items you don't own have no such menu", c2.g.menu is None)
 
 # Menu
 click(w.list)
@@ -81,7 +119,7 @@ imp = g.BiSmithImport
 imp.edit.SetText(imp.edit, "nothing"); click(imp.accept)
 check("a bad text says why and stays open", imp.shown and "No gear" in imp.message.text)
 imp.edit.SetText(imp.edit, "head=,id=271492\nneck=mystery"); click(imp.accept)
-check("a good text becomes the list", not imp.shown and "Imported" in w.list.text and w["count"].text == "0 of 2 owned", w["count"].text)
+check("a good text becomes the list", not imp.shown and "Imported" in w.list.text and w["count"].text == "0 of 2 done", w["count"].text)
 bad = w.pages.table.rows[2]
 check("an unknown item is visibly marked", bad.cells[2].text == "mystery" and plain(bad.cells[2].color) == [1, 0.35, 0.3] and bad.cells[3].text == "Item not recognized")
 bad.Fire(bad, "OnEnter")
@@ -159,6 +197,21 @@ s = Client("spec = nil")
 win = s.open()
 check("no spec yet: opens empty, without errors", win["count"].text == "" and "No spec" in win.list.text, win.list.text)
 click(win.list); click(win.tabs.get)
+
+# Worn gear that is not on the list
+s = Client('equipped[3] = "|Hitem:903|h[Old Pads]|h"; sockets[903] = 0; names[903] = "Old Pads"')
+win = s.open()
+check("the footer names it", win.footer.text == "Add now: shoulder enchant", win.footer.text)
+dot = win.pages.slim.rows[3].dots[1]
+check("its slot has a hollow yellow dot", "ring.png" in dot.texture and plain(dot.color)[0] == 1)
+click(win.pages.slim.rows[3])
+check("the details say why", win.pages.slim.details[3].text.endswith("(now: none)"), win.pages.slim.details[3].text)
+for key in ("slim", "sheet", "table"):
+    click(win.views[key]); click(win.tabs.get); click(win.pages.get.tabs.other)
+    line = next(l for l in win.pages.get.lines.values() if l.shown and l.what.text == "Old Pads")
+    line.Fire(line, "OnEnter")
+    check(f"To get lists it with its tooltip in the {key} view", line.where.text == "Shoulder: no enchant" and "903" in s.g.GameTooltip.link)
+    click(win.tabs.gear)
 
 # EllesmereUI
 e = Client(ellesmere=True)

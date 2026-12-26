@@ -113,7 +113,7 @@ function ns.CreateMinimapButton()
     background:SetPoint('CENTER')
 
     button.icon = button:CreateTexture(nil, 'ARTWORK')
-    button.icon:SetTexture('Interface\\AddOns\\BiSmith\\icon.tga')
+    button.icon:SetTexture('Interface\\AddOns\\BiSmith\\Media\\minimap.tga')
     button.icon:SetTexCoord(0.05, 0.95, 0.05, 0.95)
     button.icon:SetSize(18, 18)
     button.icon:SetPoint('CENTER')

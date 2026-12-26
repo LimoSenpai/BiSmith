@@ -93,6 +93,12 @@ local function NameColor(row)
 end
 
 local function PlaceText(row)
+    if row.tooLow then
+        return ('Owned, too low: %d of %d'):format(row.level, row.target)
+    end
+    if row.accepted then
+        return ('Owned, good enough: %d of %d'):format(row.level, row.target)
+    end
     return row.owned and 'Owned' or row.place
 end
 
@@ -100,6 +106,8 @@ end
 local function ExtraText(extra, color)
     if not extra then
         return '', COLORS.gray
+    elseif extra.wornLacks then
+        return extra.text .. ' (now: ' .. extra.wornLacks .. ')', COLORS.missing
     elseif extra.state == 'missing' then
         return 'Missing: ' .. extra.text .. (extra.noSocket and ' (needs a socket)' or ''), COLORS.missing
     elseif extra.state == 'other' then
@@ -125,6 +133,10 @@ local function PaintDot(dot, extra)
     local filled = extra.state == 'done' or extra.state == 'missing'
     dot:SetTexture(MEDIA .. (filled and 'dot.png' or 'ring.png'))
     dot:SetVertexColor(r, g, b)
+    -- Hollow yellow = not owned yet, and what you wear there now has none
+    if extra.wornLacks then
+        dot:SetVertexColor(unpack(COLORS.missing))
+    end
 end
 
 -- True if a click on this line only picks it. The next click opens the Adventure Guide.
@@ -153,6 +165,21 @@ local function RowFrame(parent, height)
             ns.Refresh()
         elseif row and row.dropID then
             ns.OpenJournal(row.dropID)
+        end
+    end)
+    frame:SetScript('OnMouseUp', function(self, button)
+        local row = self.row
+        if button == 'RightButton' and row and (row.tooLow or row.accepted) then
+            MenuUtil.CreateContextMenu(self, function(_, menu)
+                menu:CreateTitle(row.name)
+                menu:CreateCheckbox(('Good enough for me at %d'):format(row.level), function()
+                    return row.accepted == true
+                end, function()
+                    ns.SetAccepted(row, not row.accepted)
+                    ns.Refresh()
+                    return MenuResponse.CloseAll
+                end)
+            end)
         end
     end)
     return frame
@@ -226,6 +253,11 @@ local function BuildSlim(parent)
         frame.check:SetDesaturated(true)
         frame.check:SetSize(12, 12)
         frame.check:SetPoint('LEFT', 7, 0)
+        frame.low = frame:CreateTexture(nil, 'ARTWORK')
+        frame.low:SetTexture(MEDIA .. 'up.png')
+        frame.low:SetVertexColor(unpack(COLORS.missing))
+        frame.low:SetSize(12, 12)
+        frame.low:SetPoint('LEFT', 7, 0)
         ns.WithAccent(function(r, g, b)
             frame.check:SetVertexColor(r, g, b)
         end)
@@ -251,7 +283,8 @@ local function BuildSlim(parent)
             frame:SetShown(row ~= nil)
             if row then
                 frame.selected:SetShown(i == picked)
-                frame.check:SetShown(row.owned)
+                frame.check:SetShown(row.owned and not row.tooLow)
+                frame.low:SetShown(row.tooLow == true)
                 frame.icon:SetTexture(row.icon)
                 frame.icon:SetDesaturated(not row.owned)
                 frame.name:SetText(row.name)
@@ -268,10 +301,10 @@ local function BuildSlim(parent)
         if row then
             lines[1]:SetText(row.name)
             Color(lines[1], NameColor(row))
-            local about = { row.slot, row.level and tostring(row.level) or nil }
+            local about = { row.slot, not row.tooLow and not row.accepted and row.level and tostring(row.level) or nil }
             table.insert(about, PlaceText(row))
             lines[2]:SetText(table.concat(about, '  ·  '))
-            Color(lines[2], COLORS.gray)
+            Color(lines[2], row.tooLow and COLORS.missing or COLORS.gray)
             local n = 3
             for _, extra in ipairs({
                 { row.enchant, COLORS.enchant },
@@ -331,7 +364,10 @@ local function BuildSheet(parent)
             frame.row = row
             frame:SetShown(row ~= nil)
             if row then
-                if row.owned then
+                if row.tooLow then
+                    frame.border:SetColorTexture(unpack(COLORS.missing))
+                    frame.level:SetTextColor(unpack(COLORS.missing))
+                elseif row.owned then
                     frame.border:SetColorTexture(r, g, b)
                     frame.level:SetTextColor(r, g, b)
                 else
@@ -344,7 +380,7 @@ local function BuildSheet(parent)
                 frame.lines[1]:SetText(row.name)
                 Color(frame.lines[1], NameColor(row))
                 frame.lines[2]:SetText(row.slot .. '  ·  ' .. PlaceText(row))
-                Color(frame.lines[2], COLORS.gray)
+                Color(frame.lines[2], row.tooLow and COLORS.missing or COLORS.gray)
 
                 -- What is missing comes first, then what is wrong, since the line may be cut off
                 local texts, wrong, others = {}, {}, {}
@@ -362,6 +398,9 @@ local function BuildSheet(parent)
                     end
                 end
                 frame.lines[3]:SetText(table.concat(texts, ' + '))
+                if (row.enchant and row.enchant.wornLacks) or (row.gem and row.gem.wornLacks) then
+                    Color(frame.lines[3], COLORS.missing)
+                end
             end
         end
     end
@@ -424,7 +463,9 @@ local function BuildTable(parent)
                 frame.level:SetText(row.level or '')
                 Color(frame.level, COLORS.gray)
                 cells[3]:SetText(PlaceText(row))
-                if row.owned then
+                if row.tooLow then
+                    Color(cells[3], COLORS.missing)
+                elseif row.owned then
                     cells[3]:SetTextColor(ns.Accent())
                 else
                     Color(cells[3], COLORS.gray)
@@ -453,7 +494,7 @@ end
 local PAGES = {
     { key = 'dungeons', label = 'Dungeons', empty = 'Nothing left to get from dungeons.' },
     { key = 'raids', label = 'Raids', empty = 'Nothing left to get from raids.' },
-    { key = 'other', label = 'Other', empty = 'Nothing to craft or buy.' },
+    { key = 'other', label = 'Other', empty = 'Nothing to upgrade, craft or buy.' },
 }
 
 local function BuildToGet(parent)
@@ -810,10 +851,11 @@ function ns.Refresh()
     if not window or not window:IsShown() then
         return
     end
-    local title
-    rows, title = ns.BuildRows()
+    local title, gaps
+    rows, title, gaps = ns.BuildRows()
     picked = math.min(picked, math.max(#rows, 1))
     local groups, missing = ns.ToGet(rows)
+    ns.AddWornGroup(groups, gaps)
 
     local view = View()
     local extraRows = view.key == 'sheet' and 0 or math.max(0, #rows - LINE_ROWS)
@@ -840,7 +882,7 @@ function ns.Refresh()
     end
     window.pages[shown].Paint(groups)
 
-    local now = ns.AddNow(rows)
+    local now = ns.AddNow(rows, gaps)
     if #now > 0 then
         window.footer:SetText('Add now: ' .. table.concat(now, ', '))
         Color(window.footer, COLORS.missing)
@@ -848,7 +890,7 @@ function ns.Refresh()
         window.footer:SetText(#rows > 0 and 'Nothing to add right now' or '')
         Color(window.footer, COLORS.gray)
     end
-    window.count:SetText(#rows > 0 and ('%d of %d owned'):format(#rows - missing, #rows) or '')
+    window.count:SetText(#rows > 0 and ('%d of %d done'):format(#rows - missing, #rows) or '')
 end
 
 function ns.IsOpen()

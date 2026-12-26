@@ -16,7 +16,7 @@ local COSMETIC = {}
 for name in ([[SetFrameLevel SetFrameStrata SetToplevel SetClampedToScreen EnableMouse SetMovable
     RegisterForDrag StartMoving StopMovingOrSizing SetAllPoints SetTexCoord SetHorizTile SetVertTile
     SetGradient SetDesaturated SetJustifyH SetWordWrap SetMultiLine SetAutoFocus SetFocus
-    SetScrollChild SetVerticalScroll SetAtlas Raise SetAlpha SetHighlightTexture LockHighlight UnlockHighlight]]):gmatch("%S+") do COSMETIC[name] = true end
+    SetScrollChild SetVerticalScroll SetAtlas Raise SetAlpha SetInsertMode SetTimeVisible SetFadeDuration SetHighlightTexture LockHighlight UnlockHighlight]]):gmatch("%S+") do COSMETIC[name] = true end
 
 local function newObject(kind, parent)
     local o = { kind = kind, parent = parent, shown = true, scripts = {}, w = 0, h = 0, points = {} }
@@ -63,7 +63,7 @@ function methods:GetTop() return self.top or self.points.TOPLEFT[4] end
 function methods:CreateTexture() return newObject("Texture", self) end
 function methods:CreateFontString() return newObject("FontString", self) end
 function methods:RegisterEvent(e) self.events = self.events or {}; self.events[e] = true end
-function methods:UnregisterEvent(e) self.events[e] = nil end
+function methods:UnregisterEvent(e) if self.events then self.events[e] = nil end end
 
 function templates.ButtonFrameTemplate(f)
     for _, k in ipairs({ "NineSlice", "PortraitContainer", "TitleContainer", "CloseButton", "Inset" }) do
@@ -119,8 +119,8 @@ UISpecialFrames, SlashCmdList = {}, {}
 Minimap = newObject("Frame"); Minimap.w, Minimap.h = 140, 140
 cursor = { 0, 0 }
 function GetCursorPosition() return unpack(cursor) end
-SOUNDKIT = { IG_MAINMENU_OPTION_CHECKBOX_ON = 856 }
-function PlaySound(id) assert(id) end
+SOUNDKIT = { IG_MAINMENU_OPTION_CHECKBOX_ON = 856, UI_EPICLOOT_TOAST = 31578 }
+function PlaySound(id) assert(id); if sounds then table.insert(sounds, id) end end
 C_Timer = { After = function(_, f) timers[#timers + 1] = f end }
 function runTimers(times)
     for _ = 1, times or 1 do local t = timers; timers = {}; for _, f in ipairs(t) do f() end end
@@ -144,31 +144,39 @@ function geterrorhandler() return error end
 
 -- The player: a Marksmanship Hunter
 class, spec, combat = "HUNTER", 254, false
-function UnitClass() return class, class end
+-- The game returns three values, and its own functions refuse arguments they don't know
+function UnitClass() return "Hunter", class, 3 end
 function UnitGUID() return "Player-1" end
-function UnitLevel() return 90 end
+level = 90
+function UnitLevel() return level end
+function GetMaxLevelForPlayerExpansion() return 90 end
 function InCombatLockdown() return combat end
 function IsModifiedClick() return modified or false end
 function HandleModifiedItemClick(l) chatLink = l end
 C_SpecializationInfo = { GetSpecialization = function() return spec and 1 end, GetSpecializationInfo = function() return spec end }
-C_ClassColor = { GetClassColor = function() return CreateColor(0.67, 0.83, 0.45) end }
+C_ClassColor = { GetClassColor = function(...)
+    assert(select("#", ...) == 1 and ... == class, "GetClassColor takes only the class name")
+    return CreateColor(0.67, 0.83, 0.45)
+end }
 ITEM_QUALITY_COLORS = { [4] = { r = 0.64, g = 0.21, b = 0.93 } }
 INVSLOT_FIRST_EQUIPPED, INVSLOT_LAST_EQUIPPED, NUM_TOTAL_EQUIPPED_BAG_SLOTS = 1, 19, 5
-Enum = { TooltipDataLineType = { ItemEnchantmentPermanent = 15 } }
+Enum = { ItemClass = { Weapon = 2, Armor = 4 }, TooltipDataLineType = { ItemEnchantmentPermanent = 15 } }
 ENCHANTED_TOOLTIP_LINE = "Enchanted: %s"
 
 -- Items: names[id], what you wear and carry, and what each enchant number is called
-names, equipped, bags, enchants, sockets, unknownItems = {}, {}, {}, {}, {}, {}
+names, equipped, bags, enchants, sockets, unknownItems, weapons = {}, {}, {}, {}, {}, {}, {}
 local function id(i) return tonumber(i) or tonumber(tostring(i):match("item:(%d+)")) end
 C_Item = {
     GetItemInfo = function(i) local n = names[id(i)]; if n then return n, "|Hitem:" .. id(i) .. "|h[" .. n .. "]|h", 4 end end,
+    GetItemInfoInstant = function(i) return id(i), "", "", "", 1000 + id(i), weapons[id(i)] and 2 or 4, 0 end,
     GetItemIconByID = function(i) return 1000 + i end,
-    GetDetailedItemLevelInfo = function() return 344 end,
+    GetDetailedItemLevelInfo = function(l) return levelOf and levelOf(l) or 344 end,
+    GetItemUpgradeInfo = function(l) return upgradeOf and upgradeOf(l) end,
     GetItemNumSockets = function(l) return sockets[id(l)] or 1 end,
     DoesItemExistByID = function(i) return not unknownItems[i] end,
 }
 C_Spell = { GetSpellName = function() end }
-C_TooltipInfo = { GetHyperlink = function(l)
+C_TooltipInfo = { GetLootRollItem = function(r) return rolls[r] end, GetHyperlink = function(l)
     local name = enchants[tonumber(l:match("item:%d+:(%d+)"))]
     local lines = { { type = 0, leftText = "Item" } }
     if name then lines[2] = { type = 15, leftText = "|cff00ff00Enchanted: " .. name .. " |A:Tier3:17:17|a|r" } end
@@ -179,9 +187,11 @@ C_Container = { GetContainerNumSlots = function(b) return b == 0 and #bags or 0 
     GetContainerItemLink = function(_, s) return bags[s] end }
 
 -- Menus: remembers the entries, so that a test can pick one
+MenuResponse = { CloseAll = 2 }
 MenuUtil = { CreateContextMenu = function(owner, build)
     menu = { titles = {}, radios = {} }
     build(owner, { CreateTitle = function(_, t) table.insert(menu.titles, t) end, CreateDivider = function() end,
+        CreateCheckbox = function(_, label, isOn, pick) menu.checkbox = { label = label, isOn = isOn, pick = pick } end,
         CreateRadio = function(_, label, isOn, pick) table.insert(menu.radios, { label = label, isOn = isOn, pick = pick }) end })
 end }
 
@@ -227,6 +237,15 @@ function EJ_GetEncounterInfo(e) return ({ "Nek'zali", "Ula'tek", "Merektha", "Za
 C_EncounterJournal = { GetSlotFilter = function() return journal.slot end, SetSlotFilter = function(s) journal.slot = s end,
     ResetSlotFilter = function() journal.slot = 15 end,
     GetLootInfoByIndex = function(i) return loot[journal.instance][i] end }
+
+-- Item tooltips anywhere, loot messages and loot rolls
+Enum.TooltipDataType = { Item = 0 }
+TooltipDataProcessor = { AddTooltipPostCall = function(kind, f) assert(kind == 0); TooltipDataProcessor.item = f end }
+LOOT_ITEM_SELF, LOOT_ITEM_PUSHED_SELF, LOOT_ITEM_BONUS_ROLL_SELF = "You receive loot: %s.", "You receive item: %s.", "You receive bonus loot: %s."
+function methods:AddMessage(t) self.messages = self.messages or {}; table.insert(self.messages, t) end
+function methods:IsForbidden() return self.forbidden or false end
+printed, rolls, sounds = {}, {}, {}
+function print(t) table.insert(printed, t) end
 function globalNames() local t = {}; for k in pairs(_G) do t[k] = true end; return t end
 '''
 

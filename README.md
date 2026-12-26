@@ -11,9 +11,13 @@ It shows the best gear for your spec, what you already own, where to get the res
 - The minimap button opens it too. Middle-click it for **To get**, right-click it for the options, and drag it to move it. You can turn it off in the options.
 - The cog in the title, or `/bismith options`, opens the options.
 - The three small buttons in the title switch between **Slim list**, **Character sheet** and **Wide table**.
-- **To get** lists what is missing in three tabs. **Dungeons** starts with the one where you still need the most items, marked "Run next". **Raids** goes by raid. **Other** has crafted items, and what to buy now and later.
+- **To get** lists what is missing in three tabs. **Dungeons** starts with the one where you still need the most items, marked "Run next". **Raids** goes by raid. **Other** has upgrades, crafted items, gear you wear that is not finished, and what to buy now and later.
 - **List** picks a ready-made list: Overall, Raid or Mythic+.
+- Everything you wear is checked for a missing enchant or an empty socket, also when it is not on the list. The line at the bottom and **To get** name those items. A hollow yellow dot marks the slot when you don't have its listed item yet.
 - **Import** takes a pasted SimulationCraft gear list. Items it does not know are marked, not guessed.
+- Item tooltips everywhere say **BiS for you** if the item is on your list, and an alert tells you when one drops for you or can be rolled for. Both can be turned off in the options.
+
+An item you own below the item level of the list is not done yet: it has a yellow arrow in the slim list, and all views say "Owned, too low" with both levels. **To get** puts it under **Upgrade** if yours can still reach the level. Right-click it and tick **Good enough for me** if you don't want a better one. That is saved for each character.
 
 In the slim list a filled dot means done, yellow means missing on gear you own, hollow gray means you don't have the item yet, and a hollow dot in your class color means something else is on it.
 
