@@ -16,7 +16,7 @@ local COSMETIC = {}
 for name in ([[SetFrameLevel SetFrameStrata SetToplevel SetClampedToScreen EnableMouse SetMovable
     RegisterForDrag StartMoving StopMovingOrSizing SetAllPoints SetTexCoord SetHorizTile SetVertTile
     SetGradient SetDesaturated SetJustifyH SetWordWrap SetFontObject SetMultiLine SetAutoFocus SetFocus
-    SetScrollChild SetAtlas Raise SetAlpha SetInsertMode SetTimeVisible SetFadeDuration SetHighlightTexture LockHighlight UnlockHighlight]]):gmatch("%S+") do COSMETIC[name] = true end
+    SetScrollChild SetVerticalScroll SetAtlas Raise SetAlpha SetInsertMode SetTimeVisible SetFadeDuration SetHighlightTexture LockHighlight UnlockHighlight]]):gmatch("%S+") do COSMETIC[name] = true end
 
 local function newObject(kind, parent)
     local o = { kind = kind, parent = parent, shown = true, scripts = {}, w = 0, h = 0, points = {} }

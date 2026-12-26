@@ -10,6 +10,7 @@ First version, 0.1.0.
 - See which enchants, gems and embellishments are missing on gear you already own.
 - An embellishment only counts when it is the one the list asks for. A different one shows what is on the item now, and looks different from a missing one.
 - The "To get" tab shows where the missing items come from, and what to buy now and later.
+- "To get" has separate tabs for dungeons, raids and everything else. Dungeons are ranked by how many items you still need there, and the best one says "Run next".
 - Ready-made lists for all 40 specs: Overall, Raid and Mythic+. The picks come from the guides on [Icy Veins](https://www.icy-veins.com), patch 12.1.7.
 - See missing enchants and empty sockets on everything you wear, also on gear that is not on the list. Only slots that take an enchant this season count, and only at the highest level.
 - Import a SimulationCraft gear list.
