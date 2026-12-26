@@ -21,6 +21,7 @@ local TITLE_HEIGHT = 25
 
 local offered = nil -- EUI's functions, once it hands them to us
 local S = nil -- The same, once we use them
+local wanted = nil -- The option, as it was when the settings were loaded
 local painters = {} -- Run now, and again when the accent changes
 local parts = { text = {}, buttons = {}, panes = {}, windows = {}, scrollBars = {}, boxes = {} }
 local paint = {}
@@ -153,11 +154,9 @@ end
 
 ns.hasEllesmereUI = EllesmereUI ~= nil and EllesmereUI.RegisterSkin ~= nil
 
--- Puts EUI's look on, if it is there and wanted. Called when EUI is ready, when the
--- settings are loaded and when the option changes. EUI's paint doesn't come off
--- again, so turning the option off only counts from the next reload.
-function ns.UpdateLook()
-    if S or not offered or not ns.db or not ns.db.ellesmereLook then
+-- Puts EUI's look on, once EUI is ready and the settings are loaded, in either order
+local function UpdateLook()
+    if S or not offered or not wanted then
         return
     end
     S = offered
@@ -174,15 +173,20 @@ function ns.UpdateLook()
     ns.Refresh()
 end
 
--- True while EUI's look is still on, but turned off in the options
-function ns.LookNeedsReload()
-    return S ~= nil and not ns.db.ellesmereLook
+function ns.LoadLook()
+    wanted = ns.db.matchEllesmereUI
+    UpdateLook()
 end
 
--- Also with the option off, so that it can be turned on without a reload
+-- EUI's paint doesn't come off while the game runs, so a change counts from the next
+-- reload, in both directions like in the other LimoUI addons.
+function ns.LookNeedsReload()
+    return ns.db.matchEllesmereUI ~= wanted
+end
+
 if ns.hasEllesmereUI then
     EllesmereUI.RegisterSkin('BiSmith', function(functions)
         offered = functions
-        ns.UpdateLook()
+        UpdateLook()
     end)
 end
