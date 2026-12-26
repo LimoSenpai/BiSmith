@@ -320,7 +320,8 @@ end
 
 -- Which kind of place an item comes from, and its name.
 local function SetPlace(row, item)
-    local found = ns.JournalPlace(item.catalystFrom or item.id)
+    row.dropID = item.catalystFrom or item.id -- What the boss drops
+    local found = ns.JournalPlace(row.dropID)
     local text = item.source
     row.kind = item.kind
     if found then

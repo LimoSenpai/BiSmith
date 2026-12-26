@@ -223,6 +223,10 @@ function ns.ShowItem(frame)
         GameTooltip:Show()
     else
         GameTooltip:SetHyperlink(row.link)
+        if ns.JournalPlace(row.dropID) then
+            local clicks = ns.PicksFirst(frame) and 'Click twice' or 'Click'
+            GameTooltip:AddLine(clicks .. ' to show it in the Adventure Guide', 0.5, 0.5, 0.5)
+        end
         GameTooltip:Show()
         GameTooltip_ShowCompareItem(GameTooltip)
     end
