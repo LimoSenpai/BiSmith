@@ -16,7 +16,7 @@ local COSMETIC = {}
 for name in ([[SetFrameLevel SetFrameStrata SetToplevel SetClampedToScreen EnableMouse SetMovable
     RegisterForDrag StartMoving StopMovingOrSizing SetAllPoints SetTexCoord SetHorizTile SetVertTile
     SetGradient SetDesaturated SetJustifyH SetWordWrap SetFontObject SetMultiLine SetAutoFocus SetFocus
-    SetScrollChild SetAtlas Raise SetAlpha]]):gmatch("%S+") do COSMETIC[name] = true end
+    SetScrollChild SetAtlas Raise SetAlpha SetHighlightTexture LockHighlight UnlockHighlight]]):gmatch("%S+") do COSMETIC[name] = true end
 
 local function newObject(kind, parent)
     local o = { kind = kind, parent = parent, shown = true, scripts = {}, w = 0, h = 0, points = {} }
@@ -26,9 +26,18 @@ local function newObject(kind, parent)
     end })
 end
 function methods:SetScript(n, f) self.scripts[n] = f end
+function methods:GetScript(n) return self.scripts[n] end
+function methods:HookScript(n, f)
+    local old = self.scripts[n]
+    self.scripts[n] = function(...) if old then old(...) end f(...) end
+end
+function methods:RegisterForClicks(...) self.clicks = table.concat({ ... }, " ") end
+function methods:GetParent() return self.parent end
+function methods:GetCenter() return 1000, 800 end
+function methods:GetEffectiveScale() return 0.5 end
 function methods:Fire(n, ...) if self.scripts[n] then return self.scripts[n](self, ...) end end
 function methods:Show() local was = self.shown; self.shown = true; if not was then self:Fire("OnShow") end end
-function methods:Hide() self.shown = false end
+function methods:Hide() local was = self.shown; self.shown = false; if was then self:Fire("OnHide") end end
 function methods:SetShown(s) if s then self:Show() else self:Hide() end end
 function methods:IsShown() return self.shown end
 function methods:IsVisible() local f = self; while f do if not f.shown then return false end f = f.parent end return true end
@@ -80,6 +89,11 @@ function GameTooltip:AddLine(t) table.insert(self.lines, t) end
 function GameTooltip:SetHyperlink(l) self.link = l end
 GameTooltip_Hide = function() GameTooltip:Hide() end
 UISpecialFrames, SlashCmdList = {}, {}
+Minimap = newObject("Frame"); Minimap.w, Minimap.h = 140, 140
+cursor = { 0, 0 }
+function GetCursorPosition() return unpack(cursor) end
+SOUNDKIT = { IG_MAINMENU_OPTION_CHECKBOX_ON = 856 }
+function PlaySound(id) assert(id) end
 C_Timer = { After = function(_, f) timers[#timers + 1] = f end }
 function runTimers(times)
     for _ = 1, times or 1 do local t = timers; timers = {}; for _, f in ipairs(t) do f() end end

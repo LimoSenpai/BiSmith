@@ -29,4 +29,6 @@ SimC.lua
 Journal.lua
 Skin.lua
 Window.lua
+Options.lua
+Minimap.lua
 Core.lua

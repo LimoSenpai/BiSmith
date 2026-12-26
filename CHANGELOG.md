@@ -12,4 +12,6 @@ First version, 0.1.0.
 - Ready-made lists for all 40 specs: Overall, Raid and Mythic+. The picks come from the guides on [Icy Veins](https://www.icy-veins.com), patch 12.1.7.
 - Import a SimulationCraft gear list.
 - Matches EllesmereUI if you use it.
+- A minimap button, on by default. Click it to open or close BiSmith, middle-click it for "To get", right-click it for the options, and drag it around the minimap to move it.
+- A small options window, where you can turn the minimap button off. Open it with the cog in the title or `/bismith options`.
 - For the developer: `python tools/build_lists.py --all` rebuilds the lists in `Data/`. Players never need it.

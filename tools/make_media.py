@@ -1,6 +1,6 @@
 """Draws BiSmith's small images and its icon (needs: pip install pillow).
 
-stone.png and corner-glow.png are Craftwright's own background art, made by
+stone.png, corner-glow.png and switch-*.png are Craftwright's own art, made by
 scripts/make_craftwright_textures.py in the workspace.
 """
 import math
@@ -34,6 +34,19 @@ white(bars([(x, y, x + 5, y + 3) for x in (2, 9) for y in (2, 6.5, 11)]), 32, "v
 white(bars([(1, y, 15, y + 1.4) for y in (3, 7.3, 11.6)] + [(5.5, 3, 6.5, 13)]), 32, "view-table.png")
 white(lambda d: d.ellipse((24, 24, 488, 488), fill=255), 32, "dot.png")
 white(lambda d: d.ellipse((24, 24, 488, 488), outline=255, width=92), 32, "ring.png")
+
+
+def cog(d):
+    points = []
+    for i in range(8 * 4):  # Eight teeth, each with an outer and an inner edge
+        r = 236 if i % 4 < 2 else 172
+        a = math.pi * 2 * (i + (0.15 if i % 2 else -0.15)) / 32
+        points.append((256 + r * math.cos(a), 256 + r * math.sin(a)))
+    d.polygon(points, fill=255)
+    d.ellipse((180, 180, 332, 332), fill=0)
+
+
+white(cog, 32, "options.png")
 
 
 def gradient(top, bottom):

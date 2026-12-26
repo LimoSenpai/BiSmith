@@ -33,9 +33,12 @@ events:SetScript('OnEvent', function(self, event, name)
         ns.db = BiSmithDB
         ns.db.view = ns.db.view or 'slim'
         ns.db.characters = ns.db.characters or {}
+        -- The angle is in degrees, counterclockwise from the right
+        ns.db.minimap = ns.db.minimap or { shown = true, angle = 230 }
         for _, other in ipairs(EVENTS) do
             self:RegisterEvent(other)
         end
+        ns.CreateMinimapButton()
     end
 end)
 
@@ -45,4 +48,10 @@ function BiSmith_Toggle()
 end
 
 SLASH_BISMITH1 = '/bismith'
-SlashCmdList.BISMITH = BiSmith_Toggle
+SlashCmdList.BISMITH = function(text)
+    if strtrim(text):lower() == 'options' then
+        ns.ToggleOptions()
+    else
+        ns.Toggle()
+    end
+end

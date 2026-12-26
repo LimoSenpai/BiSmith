@@ -531,6 +531,8 @@ local function Window(name, title, level)
     return ns.Style('windows', frame)
 end
 
+ns.UI = { Text = Text, Pane = Pane, Tooltip = Tooltip, Window = Window }
+
 local function OpenImporter()
     if not importer then
         importer = Window('BiSmithImport', 'Import a gear list', 'DIALOG')
@@ -681,6 +683,18 @@ local function Build()
         window.views[view.key] = button
     end
 
+    -- The options, a little apart from the views
+    window.options = CreateFrame('Button', nil, window)
+    window.options:SetSize(16, 16)
+    window.options:SetPoint('RIGHT', window.views.slim, 'LEFT', -10, 0)
+    window.options:SetFrameLevel(window.CloseButton:GetFrameLevel() + 1)
+    local cog = window.options:CreateTexture(nil, 'ARTWORK')
+    cog:SetTexture(MEDIA .. 'options.png')
+    cog:SetVertexColor(0.65, 0.65, 0.65)
+    cog:SetAllPoints()
+    window.options:SetScript('OnClick', ns.ToggleOptions)
+    Tooltip(window.options, 'Options')
+
     -- Tabs, with a line in the accent color under the open one
     window.tabs = {}
     for i, info in ipairs({ { key = 'gear', label = 'Gear', width = 64 }, { key = 'get', label = 'To get', width = 90 } }) do
@@ -785,5 +799,19 @@ function ns.Toggle()
         ns.ReadJournal()
     else
         window:SetShown(not window:IsShown())
+    end
+end
+
+-- Opens the window on "To get", or closes it if that is what it shows.
+function ns.ToggleToGet()
+    if ns.IsOpen() and tab == 'get' then
+        window:Hide()
+        return
+    end
+    tab = 'get'
+    if ns.IsOpen() then
+        ns.Refresh()
+    else
+        ns.Toggle()
     end
 end
