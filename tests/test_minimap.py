@@ -1,4 +1,4 @@
-"""The minimap button and the options window."""
+"""The minimap button, the options window and the switch for the EllesmereUI look."""
 import math
 
 from wow import ROOT, Client, check, finish, plain
@@ -71,4 +71,37 @@ e.g.skin(); click(b, "RightButton")
 o = e.g.BiSmithOptions
 check("EllesmereUI paints the options, with its accent", e.g.skinned.Shell == 1 and plain(o.minimap.track.color)[:3] == [0, 1, 0.6], plain(e.g.skinned))
 click(o.minimap); check("hiding tells EllesmereUI to close the gap", not b.shown and e.g.relayouts == 2)
+
+# The switch for the EllesmereUI look
+CLASS, EUI = [0.67, 0.83, 0.45], [0, 1, 0.6]
+check("without EllesmereUI there is no switch for its look", c.g.BiSmithOptions.ellesmereLook is None and c.g.BiSmithOptions.h == 80 + 3 * 32)
+check("it is on by default", o.ellesmereLook.shown and e.g.BiSmithDB.ellesmereLook is True and not o.reload.shown)
+click(o.ellesmereLook)
+check("turning it off keeps the paint and offers a reload", e.g.BiSmithDB.ellesmereLook is False and o.reload.shown and plain(o.minimap.track.color)[0] == 0.35)
+e.do("function ReloadUI() reloaded = true end"); click(o.reload); check("the button reloads", e.g.reloaded)
+click(o.ellesmereLook)
+check("turning it on again needs no reload and paints nothing twice", not o.reload.shown and e.g.skinned.Shell == 1, plain(e.g.skinned))
+
+OFF = 'BiSmithDB = { ellesmereLook = false, view = "%s" } equipped[3] = "|Hitem:903|h[Old Pads]|h"; names[903] = "Old Pads"'
+for view in ("slim", "sheet", "table"):
+    s = Client(OFF % view, ellesmere=True)
+    s.g.skin(); win = s.open()
+    line = lambda tab: plain(tab.line.color)[:3]
+    check(f"off: the {view} view opens in the standard look", len(s.g.skinned) == 0 and line(win.tabs.gear) == CLASS, plain(s.g.skinned))
+    click(win.tabs.get); get = win.pages.get
+    for key in ("dungeons", "raids", "other"):
+        click(get.tabs[key])
+        check(f"off: To get, {key}, in the {view} view", get.tabs[key].line.shown and line(get.tabs[key]) == CLASS and all(x.font != "EUI" for l in get.lines.values() for x in (l.what, l.where)))
+    shown = next(l for l in get.lines.values() if l.shown and l.row); shown.Fire(shown, "OnEnter")
+    check(f"off: its item tooltip still works in the {view} view", s.g.GameTooltip.shown and s.g.GameTooltip.link is not None)
+click(win["import"]); click(win.options); o = s.g.BiSmithOptions
+check("off: the import and options windows too", len(s.g.skinned) == 0 and plain(o.minimap.track.color)[:3] == CLASS and not o.reload.shown)
+click(o.ellesmereLook)
+check("turning it on paints every open window at once", s.g.skinned.Shell == 3 and line(win.tabs.get) == EUI and plain(o.ellesmereLook.track.color)[:3] == EUI and not o.reload.shown, plain(s.g.skinned))
+
+NOW = "local register = EllesmereUI.RegisterSkin; EllesmereUI.RegisterSkin = function(...) register(...); skin() end "
+s = Client(NOW, ellesmere=True); s.open(); check("EllesmereUI may be ready before the settings are", s.g.skinned.Shell == 1)
+s = Client(NOW + OFF % "slim", ellesmere=True); s.open(); check("and then the switch still counts", len(s.g.skinned) == 0)
+s = Client(ellesmere=True); s.open(); click(s.ns.window.options); o = s.g.BiSmithOptions
+click(o.ellesmereLook); check("turned off in EllesmereUI itself: standard look, nothing to reload", len(s.g.skinned) == 0 and not o.reload.shown)
 finish()

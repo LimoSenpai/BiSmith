@@ -55,7 +55,7 @@ end
 
 local function Build()
     options = UI.Window('BiSmithOptions', 'BiSmith options', 'DIALOG')
-    options:SetSize(340, 80 + 3 * ROW_HEIGHT)
+    options:SetSize(340, 80 + (ns.hasEllesmereUI and 4 or 3) * ROW_HEIGHT)
     options:SetPoint('CENTER')
     local pane = UI.Pane(options)
     pane:SetPoint('TOPLEFT', 8, -34)
@@ -84,6 +84,26 @@ local function Build()
             ns.db.dropAlerts = on
             ns.UpdateDropAlerts()
         end)
+    if not ns.hasEllesmereUI then
+        return
+    end
+
+    local reload
+    options.ellesmereLook = Row(pane, 4, 'Use the EllesmereUI look',
+        "Turn this off for the game's standard look and your class color. Turning it off needs a reload.",
+        function()
+            return ns.db.ellesmereLook
+        end, function(on)
+            ns.db.ellesmereLook = on
+            ns.UpdateLook()
+            reload:SetShown(ns.LookNeedsReload())
+        end)
+    reload = UI.Button(options.ellesmereLook, 'Reload now', 90, function()
+        ReloadUI()
+    end)
+    reload:SetPoint('RIGHT', options.ellesmereLook, 'LEFT', -8, 0)
+    reload:SetShown(ns.LookNeedsReload())
+    options.reload = reload
 end
 
 function ns.ToggleOptions()

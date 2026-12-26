@@ -1,7 +1,7 @@
 -- The look. With EllesmereUI (EUI), its public skinning API (SKINNING_API.md)
 -- paints the window, and the accent follows EUI's. Without it, or with the skin
--- turned off in EUI's options, the window keeps the game's standard look and the
--- accent is the color of your class.
+-- turned off in EUI's options or in ours, the window keeps the game's standard look
+-- and the accent is the color of your class.
 local _, ns = ...
 
 local MEDIA = 'Interface\\AddOns\\BiSmith\\Media\\'
@@ -19,7 +19,8 @@ ns.COLORS = {
 local GLOW_TOP, GLOW_CORNER, GLOW_SIZE = 0.12, 0.22, 200
 local TITLE_HEIGHT = 25
 
-local S = nil -- EUI's functions, once it hands them to us
+local offered = nil -- EUI's functions, once it hands them to us
+local S = nil -- The same, once we use them
 local painters = {} -- Run now, and again when the accent changes
 local parts = { text = {}, buttons = {}, panes = {}, windows = {}, scrollBars = {}, boxes = {} }
 local paint = {}
@@ -150,19 +151,38 @@ function ns.Style(kind, part)
     return part
 end
 
-if EllesmereUI and EllesmereUI.RegisterSkin then
-    EllesmereUI.RegisterSkin('BiSmith', function(functions)
-        S = functions
-        for kind, list in pairs(parts) do
-            for _, part in ipairs(list) do
-                paint[kind](part)
-            end
+ns.hasEllesmereUI = EllesmereUI ~= nil and EllesmereUI.RegisterSkin ~= nil
+
+-- Puts EUI's look on, if it is there and wanted. Called when EUI is ready, when the
+-- settings are loaded and when the option changes. EUI's paint doesn't come off
+-- again, so turning the option off only counts from the next reload.
+function ns.UpdateLook()
+    if S or not offered or not ns.db or not ns.db.ellesmereLook then
+        return
+    end
+    S = offered
+    for kind, list in pairs(parts) do
+        for _, part in ipairs(list) do
+            paint[kind](part)
         end
+    end
+    PaintAccents()
+    S.OnLooksChanged(function()
         PaintAccents()
-        S.OnLooksChanged(function()
-            PaintAccents()
-            ns.Refresh()
-        end)
         ns.Refresh()
+    end)
+    ns.Refresh()
+end
+
+-- True while EUI's look is still on, but turned off in the options
+function ns.LookNeedsReload()
+    return S ~= nil and not ns.db.ellesmereLook
+end
+
+-- Also with the option off, so that it can be turned on without a reload
+if ns.hasEllesmereUI then
+    EllesmereUI.RegisterSkin('BiSmith', function(functions)
+        offered = functions
+        ns.UpdateLook()
     end)
 end
