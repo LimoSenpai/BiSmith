@@ -74,6 +74,34 @@ for _ in range(30): g.fire("GET_ITEM_INFO_RECEIVED")
 g.runTimers(1)
 check("a burst of events draws once", g.built == 1, g.built)
 
+# A wrong embellishment, next to a missing one
+LINING, STONE = "13751:12384:8960", "13751:13771:8960"
+
+
+def bracers(bonus):
+    """The bracers in every view: the dot, the details, the sheet's line and the table's cell."""
+    b = Client(f'bags[1] = "|Hitem:244584::::::::90:254:::{len(bonus.split(":"))}:{bonus}|h[Wrist]|h"')
+    win = b.open()
+    slim = win.pages.slim.rows[6]
+    slim.Fire(slim, "OnClick")
+    dot = slim.dots[3]
+    out = {"dot": (dot.texture.split("\\")[-1].split("/")[-1], [round(x, 2) for x in plain(dot.color)[:3]]),
+           "details": [win.pages.slim.details[i].text for i in range(3, 6)]}
+    for key in ("sheet", "table"):
+        win.views[key].Fire(win.views[key], "OnClick")
+    out["sheet"] = (win.pages.sheet.rows[6].lines[3].text, plain(win.pages.sheet.rows[6].lines[3].color))
+    out["table"] = win.pages.table.rows[6].cells[4].text
+    return out
+
+
+right, wrong, none = bracers(LINING), bracers(STONE), bracers("13751")
+check("right, wrong and missing embellishments have three different dots",
+      [x["dot"][0] for x in (right, wrong, none)] == ["dot.png", "ring.png", "dot.png"] and right["dot"][1] != none["dot"][1],
+      [x["dot"] for x in (right, wrong, none)])
+NOW = "Arcanoweave Lining (now: Hunter's Ritual Stone)"
+check("the details, sheet and table say what is on it now", NOW in wrong["details"] and NOW in wrong["sheet"][0] and wrong["table"] == NOW, wrong)
+check("and a missing one says so", none["table"] == "Missing: Arcanoweave Lining" and right["table"] == "Arcanoweave Lining", (none, right))
+
 # Every spec, both weapons
 SPECS = {"DEATHKNIGHT": (250, 251, 252), "DEMONHUNTER": (577, 581, 1480), "DRUID": (102, 103, 104, 105), "EVOKER": (1467, 1468, 1473),
          "HUNTER": (253, 254, 255), "MAGE": (62, 63, 64), "MONK": (268, 269, 270), "PALADIN": (65, 66, 70), "PRIEST": (256, 257, 258),

@@ -1,5 +1,7 @@
 """Owned gear, missing extras, the shopping list, the import and the journal."""
-from wow import Client, check, finish, plain
+import re
+
+from wow import ROOT, Client, check, finish, plain
 
 HEAD, CHEST, NECK, WRIST, RING = 271492, 271495, 268265, 244584, 268252
 SETUP = f'''
@@ -11,7 +13,7 @@ equipped[1] = "|cff|Hitem:{HEAD}:7001:240967::::::90:254::::|h[Head]|h|r"
 equipped[5] = "|cff|Hitem:{CHEST}::::::::90:254::::|h[Chest]|h|r"
 equipped[2] = "|cff|Hitem:{NECK}::240914::::::90:254::::|h[Neck]|h|r"
 sockets[{NECK}] = 2
-bags[1] = "|cff|Hitem:{WRIST}::240890::::::90:254:::3:13751:8836:1808|h[Wrist]|h|r"
+bags[1] = "|cff|Hitem:{WRIST}::240890::::::90:254:::4:13751:12384:8960:1808|h[Wrist]|h|r"
 bags[2] = "|cff|Hitem:{RING}:7002:1::::::90:254::::|h[Ring]|h|r"
 '''
 c = Client(SETUP)
@@ -27,6 +29,33 @@ check("no enchant is missing", row(CHEST)["enchant"]["state"] == "missing")
 check("one of two gems is missing, and it is the right one", row(NECK)["gem"]["state"] == "missing"
       and row(NECK)["gem"]["text"] == "Flawless Deadly Amethyst" and not row(NECK)["gem"]["noSocket"], row(NECK)["gem"])
 check("an embellished item counts as embellished", row(WRIST)["embellishment"]["state"] == "done")
+
+
+def wrist(bonus):
+    """The bracers from the list, worn with these bonus numbers. The list wants Arcanoweave Lining."""
+    count = len(bonus.split(":"))
+    return plain(c.do(f'''local old = bags[1]; bags[1] = "|Hitem:{WRIST}::::::::90:254:::{count}:{bonus}|h[x]|h"
+        local rows = ns.BuildRows(); bags[1] = old
+        for _, r in ipairs(rows) do if r.id == {WRIST} then return r.embellishment end end'''))
+
+
+wrong = wrist("13751:13771:8960")
+check("another embellishment is wrong, not missing, and has a name", (wrong["state"], wrong["has"], wrong["text"])
+      == ("other", "Hunter's Ritual Stone", "Arcanoweave Lining"), wrong)
+unknown = wrist("13751:8960:99999")
+check("an unknown embellishment is wrong too, without a guess at its name", unknown["state"] == "other" and "has" not in unknown, unknown)
+check("no embellishment is missing", wrist("13751:1808")["state"] == "missing")
+check("numbers after the bonus list don't count", plain(c.do(
+    'return ns.ReadLink("|Hitem:1::::::::90:254:::1:13751:2:12384:8960|h[x]|h").embellished')) is False)
+check("a list that asks for an embellishment we don't know is unsure", c.do(f'''
+    local choice = ns.Choice(); choice.list = "import"
+    choice.import = {{ {{ slot = "WRIST", id = {WRIST}, other = {{ {{ id = 5, name = "New One" }} }} }} }}
+    local r = ns.BuildRows(); choice.list = "overall"; return r[1].embellishment.state''') == "unsure")
+asked = {int(i) for f in (ROOT / "Data").glob("*.lua")
+         for group in re.findall(r"other = \{ (.*?) \} \}", f.read_text(encoding="utf8")) for i in re.findall(r"\bid = (\d+)", group)}
+table = (ROOT / "Gear.lua").read_text(encoding="utf8").split("local EMBELLISHMENTS = {")[1].split("\n}")[0]
+known = {int(i) for i in re.findall(r"\bid = (\d+)", table)}
+check("every embellishment in the lists can be recognized", asked and asked <= known, asked - known)
 check("another enchant or gem is shown as such, not as missing", row(RING)["enchant"]["state"] == "other"
       and row(RING)["enchant"]["has"] == "Something Else" and row(RING)["gem"]["state"] == "other", row(RING))
 check("extras of items you don't have wait", row(271490)["enchant"]["state"] == "later")
