@@ -8,6 +8,7 @@ First version, 0.1.0.
 
 - See your best-in-slot gear in three views: slim list, character sheet or wide table. BiSmith remembers the one you pick.
 - See which enchants, gems and embellishments are missing on gear you already own.
+- An embellishment only counts when it is the one the list asks for. A different one shows what is on the item now, and looks different from a missing one.
 - The "To get" tab shows where the missing items come from, and what to buy now and later.
 - Ready-made lists for all 40 specs: Overall, Raid and Mythic+. The picks come from the guides on [Icy Veins](https://www.icy-veins.com), patch 12.1.7.
 - Import a SimulationCraft gear list.
