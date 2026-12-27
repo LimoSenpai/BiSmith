@@ -226,7 +226,7 @@ check("EUI is only used through RegisterSkin", e.g.skinName == "BiSmith" and len
 e.g.skin()
 check("EUI paints the open window", e.g.skinned.Shell == 1 and e.g.skinned.Button >= 4 and e.g.skinned.ScrollBar == 1, plain(e.g.skinned))
 line = win.tabs.gear.line
-check("with EUI the open tab has its line and isn't lit", line.shown and not win.tabs.gear.locked and win.tabs.gear.normalFont is None)
+check("with EUI the open tab has its line and isn't lit", line.shown and not win.tabs.gear.locked and win.tabs.gear.normalFont == "GameFontNormal")
 check("the accent is EUI's", plain(line.color)[:3] == [0, 1, 0.6], plain(line.color))
 e.g.accent = e.lua.table(0.5, 0.5, 1); e.g.looksChanged()
 check("and follows it live", plain(line.color)[:3] == [0.5, 0.5, 1])
