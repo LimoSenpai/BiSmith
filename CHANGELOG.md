@@ -28,4 +28,5 @@ First version, 0.1.0.
 - A small options window, where you can turn the minimap button, the "BiS for you" line and the drop alerts off, and the EllesmereUI look if you have EllesmereUI. Open it with the cog in the title or `/bismith options`.
 - "Link to this guide" in the list menu shows the address of the Icy Veins guide your list comes from, ready to copy.
 - BiSmith now has a licence (MIT) and a credits file.
+- On very light class colors (Priest, Rogue) a switch that is on has a dark knob, so that you can see it.
 - For the developer: `python tools/build_lists.py --all` rebuilds the lists in `Data/`. Players never need it.

@@ -5,6 +5,13 @@ local UI = ns.UI
 local ROW_HEIGHT = 32
 local options, question -- Made when they are first opened
 
+-- A white knob hardly shows on a very light class color (Priest, Rogue)
+local function IsLightClass()
+    local _, class = UnitClass('player')
+    local r, g, b = C_ClassColor.GetClassColor(class):GetRGB()
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b > 0.85
+end
+
 -- An on/off switch: gray, or in the accent color when it is on
 local function Switch(parent, IsOn, SetOn)
     local switch = CreateFrame('Button', nil, parent)
@@ -15,10 +22,12 @@ local function Switch(parent, IsOn, SetOn)
     local knob = switch:CreateTexture(nil, 'OVERLAY')
     knob:SetTexture(ns.MEDIA .. 'switch-knob.png')
     knob:SetSize(12, 12)
-    switch.track = track
+    switch.track, switch.knob = track, knob
 
     local function Paint()
         knob:ClearAllPoints()
+        local shade = IsOn() and IsLightClass() and 0.15 or 1
+        knob:SetVertexColor(shade, shade, shade)
         if IsOn() then
             knob:SetPoint('RIGHT', -2, 0)
             track:SetVertexColor(ns.Accent())
