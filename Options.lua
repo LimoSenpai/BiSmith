@@ -3,7 +3,7 @@ local _, ns = ...
 
 local UI = ns.UI
 local ROW_HEIGHT = 32
-local options -- Made when it is first opened
+local options, question -- Made when they are first opened
 
 -- An on/off switch: gray, or in the accent color when it is on
 local function Switch(parent, IsOn, SetOn)
@@ -53,9 +53,37 @@ local function Row(pane, index, title, text, IsOn, SetOn)
     return switch
 end
 
+-- Asks for a reload if the look needs one. Going back to the look you have takes the question away.
+local function AskReload()
+    if not ns.LookNeedsReload() then
+        if question then
+            question:Hide()
+        end
+        return
+    end
+    if not question then
+        question = UI.Window('BiSmithReload', 'BiSmith', 'FULLSCREEN_DIALOG')
+        question:SetSize(300, 110)
+        question:SetPoint('CENTER')
+        local text = UI.Text(question, nil, 'CENTER')
+        text:SetPoint('TOP', 0, -42)
+        text:SetText('The new look needs a reload.')
+        question.accept = UI.Button(question, 'Reload now', 110, function()
+            ReloadUI()
+        end)
+        question.accept:SetPoint('BOTTOMRIGHT', question, 'BOTTOM', -4, 14)
+        question.later = UI.Button(question, 'Later', 110, function()
+            question:Hide()
+        end)
+        question.later:SetPoint('BOTTOMLEFT', question, 'BOTTOM', 4, 14)
+    end
+    question:Show()
+    question:Raise()
+end
+
 local function Build()
     options = UI.Window('BiSmithOptions', 'BiSmith options', 'DIALOG')
-    options:SetSize(340, 80 + 3 * ROW_HEIGHT)
+    options:SetSize(340, 80 + (ns.hasEllesmereUI and 4 or 3) * ROW_HEIGHT)
     options:SetPoint('CENTER')
     local pane = UI.Pane(options)
     pane:SetPoint('TOPLEFT', 8, -34)
@@ -83,6 +111,18 @@ local function Build()
         end, function(on)
             ns.db.dropAlerts = on
             ns.UpdateDropAlerts()
+        end)
+    if not ns.hasEllesmereUI then
+        return
+    end
+
+    options.matchEllesmereUI = Row(pane, 4, 'Match EllesmereUI',
+        "Turn this off for the game's standard look. EllesmereUI has a switch for BiSmith too, and both have to be on. Needs a reload.",
+        function()
+            return ns.db.matchEllesmereUI
+        end, function(on)
+            ns.db.matchEllesmereUI = on
+            AskReload()
         end)
 end
 

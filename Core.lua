@@ -41,6 +41,10 @@ events:SetScript('OnEvent', function(self, event, name)
         if ns.db.dropAlerts == nil then
             ns.db.dropAlerts = true
         end
+        if ns.db.matchEllesmereUI == nil then
+            ns.db.matchEllesmereUI = true
+        end
+        ns.LoadLook()
         for _, other in ipairs(EVENTS) do
             self:RegisterEvent(other)
         end
