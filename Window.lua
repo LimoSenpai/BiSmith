@@ -178,7 +178,7 @@ local function Radios(menu, row, kind, socket, options)
     local function Add(label, option)
         menu:CreateRadio(label, function()
             local picked = ns.Picked(row, kind, socket)
-            return (picked and picked.id) == (option and option.id)
+            return ns.SameOption(picked, option)
         end, function()
             ns.Pick(row, kind, socket, option)
             ns.Refresh()
@@ -188,7 +188,8 @@ local function Radios(menu, row, kind, socket, options)
     Add("List's pick: " .. (ns.ListPick(row, kind, socket) or 'none'), nil)
     for _, option in ipairs(options) do
         -- A gem's name in your language, once the game knows it
-        Add(kind == 'gem' and C_Item.GetItemInfo(option.id) or option.name, option)
+        local label = kind == 'gem' and C_Item.GetItemInfo(option.id) or option.name
+        Add(option.onItNow and (label .. ' (on it now)') or label, option)
     end
 end
 

@@ -1,10 +1,18 @@
 -- A button on the character window that opens BiSmith: a tab below it, or a tab at
 -- its right side. EllesmereUI has no API for that window, so both hang on the
--- game's own frame.
+-- game's own frame, and get EllesmereUI's look only while its character window is in use.
 local _, ns = ...
 
 local tab, side
 local hooked = false
+local styled, watched = {}, {}
+local Place
+
+-- EllesmereUI has its own character window only if that part of it is turned on.
+-- Having EllesmereUI installed says nothing about it.
+local function IsThemed()
+    return EUI_CharSheet_StatsPanel ~= nil or EUI_CharSheet_CalcTab ~= nil
+end
 
 local function Click()
     ns.Toggle()
@@ -23,13 +31,12 @@ local function MakeTab()
     PanelTemplates_TabResize(button, 0)
     PanelTemplates_DeselectTab(button)
     button:SetScript('OnClick', Click)
-    return ns.Style('tabs', button)
+    return button
 end
 
 local function MakeSide()
     local button = CreateFrame('Button', 'BiSmithCharacterSideTab', CharacterFrame)
     button:SetSize(32, 32)
-    button:SetPoint('TOPLEFT', CharacterFrame, 'TOPRIGHT', 0, -40)
     button.art = button:CreateTexture(nil, 'BACKGROUND')
     button.art:SetTexture('Interface\\SpellBook\\SpellBook-SkillLineTab')
     button.art:SetSize(64, 64)
@@ -47,20 +54,54 @@ local function MakeSide()
     button:SetScript('OnClick', Click)
     button:SetScript('OnEnter', ShowTooltip)
     button:SetScript('OnLeave', GameTooltip_Hide)
-    return ns.Style('sideTabs', button)
+    return button
 end
 
--- The bottom right corner, or left of EllesmereUI's "Upgrades" tab when that is there
-local function PlaceTab()
-    if not tab then
+-- Looks again a moment after EllesmereUI's own button or calculator has done its part
+local function Watch(frame, script)
+    if not frame or watched[frame] then
         return
     end
-    local upgrades = EUI_CharSheet_CalcTab
-    tab:ClearAllPoints()
-    if upgrades and upgrades:IsShown() then
-        tab:SetPoint('TOPRIGHT', upgrades, 'TOPLEFT', -2, 0)
-    else
-        tab:SetPoint('TOPRIGHT', CharacterFrame, 'BOTTOMRIGHT', -10, 2)
+    watched[frame] = true
+    local function Later()
+        C_Timer.After(0, Place)
+    end
+    frame:HookScript(script, Later)
+    if script == 'OnShow' then
+        frame:HookScript('OnHide', Later)
+    end
+end
+
+local function Style(kind, button)
+    if button and not styled[button] and IsThemed() then
+        styled[button] = true
+        ns.Style(kind, button)
+    end
+end
+
+-- The tab goes in the bottom right corner, or left of EllesmereUI's "Upgrades" tab when
+-- that is there. The side tab moves over when EllesmereUI's upgrade calculator is open.
+function Place()
+    Style('tabs', tab)
+    Style('sideTabs', side)
+    local upgrades, calculator = EUI_CharSheet_CalcTab, EUIUpgCalcFrame
+    Watch(upgrades, 'OnClick')
+    Watch(calculator, 'OnShow')
+    if tab then
+        tab:ClearAllPoints()
+        if upgrades and upgrades:IsShown() then
+            tab:SetPoint('TOPRIGHT', upgrades, 'TOPLEFT', -2, 0)
+        else
+            tab:SetPoint('TOPRIGHT', CharacterFrame, 'BOTTOMRIGHT', -10, 2)
+        end
+    end
+    if side then
+        local beside = CharacterFrame
+        if calculator and calculator:IsShown() then
+            beside = calculator
+        end
+        side:ClearAllPoints()
+        side:SetPoint('TOPLEFT', beside, 'TOPRIGHT', 0, -40)
     end
 end
 
@@ -81,13 +122,13 @@ function ns.UpdateCharacterButton()
     if side then
         side:SetShown(place == 'side')
     end
-    PlaceTab()
+    Place()
     if not hooked then
         hooked = true
         -- EllesmereUI makes its tab while the window opens, so look again right after
         CharacterFrame:HookScript('OnShow', function()
-            PlaceTab()
-            C_Timer.After(0, PlaceTab)
+            Place()
+            C_Timer.After(0, Place)
         end)
     end
 end

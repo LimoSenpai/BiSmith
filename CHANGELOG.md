@@ -24,7 +24,7 @@ First version, 0.1.0.
 - An alert when an item from your list drops: a message and a sound when you can roll for it, and when you get it.
 - A small tick on the icon shows the slots where you already have your best-in-slot piece.
 - A BiSmith button on the character window: a tab at the bottom right, or a tab at the side. Pick one, or turn it off, in the options.
-- Choose your own enchant or gem for a slot: right-click the item, or use the dropdowns under the slim list. "List's pick" takes you back.
+- Choose your own enchant or gem for a slot: right-click the item, or use the dropdowns under the slim list. "List's pick" takes you back. The choice covers every enchant and gem in the guides, and the enchant on your item now.
 - A small options window, where you can turn the minimap button, the "BiS for you" line and the drop alerts off, and the EllesmereUI look if you have EllesmereUI. Open it with the cog in the title or `/bismith options`.
 - "Link to this guide" in the list menu shows the address of the Icy Veins guide your list comes from, ready to copy.
 - BiSmith now has a licence (MIT) and a credits file.

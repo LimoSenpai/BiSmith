@@ -25,7 +25,7 @@ Data/Shaman.lua
 Data/Warlock.lua
 Data/Warrior.lua
 
-Data/Choices.lua
+Data/Extras.lua
 Gear.lua
 SimC.lua
 Journal.lua

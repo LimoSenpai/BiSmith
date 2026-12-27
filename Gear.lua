@@ -522,45 +522,77 @@ local function WithPicks(item, slotKey)
     return copy
 end
 
--- What you can pick from: every enchant the lists name for this slot, or every gem.
--- Empty if the item takes none.
+-- Whether two choices are the same one. nil is the list's.
+function ns.SameOption(a, b)
+    if not a or not b then
+        return a == b
+    end
+    return a.id == b.id and a.spell == b.spell and a.enchantID == b.enchantID
+end
+
+-- What you can pick from: every enchant the lists and guides name for this slot, plus the
+-- one on your item now, or every gem. The list's own is not among them, and the result is
+-- empty if the item takes none.
 function ns.Options(row, kind)
-    local options, seen = {}, {}
+    local options = {}
     if not row.listItem then
         return options
     end
-    local slot = row.listItem.slot
-    local function Add(list)
-        for _, option in ipairs(list or {}) do
-            if option.id and not seen[option.id] then
-                seen[option.id] = true
-                table.insert(options, option)
-            end
-        end
-    end
     if kind == 'gem' then
         if ns.Sockets(row) > 0 then
-            Add(ns.Choices and ns.Choices.gems)
+            for _, gem in ipairs(ns.Extras.gems) do
+                table.insert(options, gem)
+            end
         end
         return options
     end
+    local slot = row.listItem.slot
     if slot == 'OFFHAND' and select(6, C_Item.GetItemInfoInstant(row.link)) ~= Enum.ItemClass.Weapon then
         return options
     end
-    Add(ns.Choices and ns.Choices.enchants[slot])
-    if #options > 0 then
-        -- What only your class has, such as runes
-        for _, guide in pairs(ns.Lists or {}) do
-            for _, set in ipairs(guide.sets) do
-                for _, listKind in ipairs(ns.KINDS) do
-                    for _, item in ipairs(set[listKind.key]) do
-                        if item.slot == slot then
-                            Add(item.enchants)
-                        end
-                    end
-                end
-            end
+    if slot == 'MAINHAND' or slot == 'OFFHAND' then
+        slot = 'WEAPON'
+    end
+    local listed = row.listItem.enchants and row.listItem.enchants[1]
+    local known = ns.Extras.enchants[slot]
+    if not known and not listed then
+        return options
+    end
+    local seen = {}
+    if listed and (listed.spell or listed.id) then
+        seen[listed.spell or listed.id] = true
+    end
+    local function Add(option)
+        local key = option.enchantID and ('on ' .. option.enchantID) or option.spell or option.id
+        if key and not seen[key] then
+            seen[key] = true
+            table.insert(options, option)
         end
+    end
+    local _, class = UnitClass('player')
+    for _, want in ipairs(known or {}) do
+        -- Runes are only for one class
+        if not want.class or want.class == class then
+            local game = want.id and C_Item.GetItemInfo(want.id)
+            local name = game and (game:match(' %- (.+)$') or game) or want.name
+            Add({ id = want.id, spell = want.spell, name = name })
+        end
+    end
+    -- One that no guide names: the one on your item now, or the one you picked that way
+    local on = row.worn and row.worn.enchant
+    local text = on and ns.EnchantText(row.link)
+    if text then
+        local found = listed and SameEnchant(listed, on, text)
+        for _, option in ipairs(options) do
+            found = found or SameEnchant(option, on, text)
+        end
+        if not found then
+            Add({ enchantID = on, onItem = row.listItem.id, name = text, onItNow = true })
+        end
+    end
+    local pick = ns.Picked(row, 'enchant')
+    if pick and pick.enchantID then
+        Add(pick)
     end
     return options
 end
@@ -569,7 +601,11 @@ function ns.Sockets(row)
     if not row.listItem then
         return 0
     end
-    return math.max(#(row.listItem.gems or {}), C_Item.GetItemNumSockets(row.link) or 0)
+    local picks, last = Picks(row.slotKey), 0
+    for socket in pairs(picks and picks.gems or {}) do
+        last = math.max(last, socket)
+    end
+    return math.max(last, #(row.listItem.gems or {}), C_Item.GetItemNumSockets(row.link) or 0)
 end
 
 -- Your pick, or nil if it is the list's. "socket" counts from 1, and only gems have it.
@@ -590,7 +626,8 @@ function ns.Pick(row, kind, socket, option)
     if not picks then
         return
     end
-    local pick = option and { id = option.id, name = option.name, spell = option.spell }
+    local pick = option and { id = option.id, name = option.name, spell = option.spell,
+        enchantID = option.enchantID, onItem = option.onItem }
     if kind == 'gem' then
         picks.gems = picks.gems or {}
         picks.gems[socket] = pick
@@ -655,6 +692,7 @@ function ns.BuildRows()
                     -- Two rows with the same item need two of them
                     local link = TakeBest(owned[item.id])
                     local on = link and ns.ReadLink(link)
+                    row.worn = on
                     row.owned = link ~= nil
                     row.link = link or ns.BuildLink(item)
                     local name, _, quality = C_Item.GetItemInfo(row.link)

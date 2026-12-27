@@ -19,7 +19,7 @@ It shows the best gear for your spec, what you already own, where to get the res
 
 A small tick on an icon means your best-in-slot piece is in that slot.
 
-To ask for another enchant or gem than the list does, right-click the item, or use the dropdowns under the slim list. **List's pick** takes you back.
+To ask for another enchant or gem than the list does, right-click the item, or use the dropdowns under the slim list. You can choose any enchant or gem the guides name, and keep the enchant that is on your item now. **List's pick** takes you back.
 
 A **BiSmith** button on the character window opens it too: a tab at the bottom right, or a tab at the side. Choose in the options.
 

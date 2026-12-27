@@ -52,7 +52,38 @@ check("or neither", not g.BiSmithCharacterSideTab.shown and not tab.shown)
 for place in ("tab", "side"):
     e = Client(f'CreateFrame("Frame", "CharacterFrame"); BiSmithDB = {{ characterButton = "{place}" }}', ellesmere=True)
     e.g.skin()
-    check(f"EllesmereUI paints the {place}", e.g.skinned["Tab" if place == "tab" else "Panel"] >= 1)
+    kind = "Tab" if place == "tab" else "Panel"
+    check(f"the game's character window: the {place} keeps the standard look", not e.g.skinned[kind])
+    e.do('CreateFrame("Frame", "EUI_CharSheet_StatsPanel", CharacterFrame)')
+    e.g.CharacterFrame.Fire(e.g.CharacterFrame, "OnShow")
+    e.g.CharacterFrame.Fire(e.g.CharacterFrame, "OnShow")
+    check(f"EllesmereUI's character window: it paints the {place}, once", e.g.skinned[kind] == 1, plain(e.g.skinned))
+
+# The side tab makes room for EllesmereUI's upgrade calculator
+s = Client('CreateFrame("Frame", "CharacterFrame"); BiSmithDB = { characterButton = "side" }')
+side = s.g.BiSmithCharacterSideTab
+anchor = lambda: s.do("return BiSmithCharacterSideTab.points.TOPLEFT[1] == EUIUpgCalcFrame")
+s.do('CreateFrame("Frame", "EUIUpgCalcFrame")')
+s.g.CharacterFrame.Fire(s.g.CharacterFrame, "OnShow")
+check("right of the upgrade calculator when it is open", anchor())
+s.do("EUIUpgCalcFrame:Hide(); runTimers()")
+check("back at the character window when it closes", s.do("return BiSmithCharacterSideTab.points.TOPLEFT[1] == CharacterFrame"))
+
+# The enchant on your item that no guide names, and runes for Death Knights only
+s = Client('bags[1] = "|Hitem:271495:9999:::::::90:254::::|h[Chest]|h"; enchants[9999] = "Old Enchant"; sockets[271495] = 0')
+win = s.open()
+click(win.pages.slim.rows[5])
+click(win.pages.slim.drops[3])
+labels = [r.label for r in s.g.menu.radios.values()]
+check("it offers the one on it now", "Old Enchant (on it now)" in labels, labels)
+next(r for r in s.g.menu.radios.values() if r.label == "Old Enchant (on it now)").pick()
+check("picked, it counts as done", win.pages.slim.details[3].text == "Old Enchant", win.pages.slim.details[3].text)
+check("no rune for other classes", not [x for x in labels if x.startswith("Rune of")])
+s = Client()
+runes = s.do("""UnitClass = function() return "Death Knight", "DEATHKNIGHT" end
+    local row = { link = "item:1", listItem = { slot = "MAINHAND" }, slotKey = "MAINHAND1" }
+    local n = 0 for _, o in ipairs(ns.Options(row, "enchant")) do if o.spell then n = n + 1 end end return n""")
+check("a Death Knight gets the runes", runes >= 4, runes)
 
 # Without a character window nothing breaks
 check("no character window, no button", Client().g.BiSmithCharacterTab is None)
