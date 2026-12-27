@@ -41,6 +41,7 @@ events:SetScript('OnEvent', function(self, event, name)
         if ns.db.dropAlerts == nil then
             ns.db.dropAlerts = true
         end
+        ns.db.characterButton = ns.db.characterButton or 'tab' -- 'tab', 'side' or 'off'
         if ns.db.matchEllesmereUI == nil then
             ns.db.matchEllesmereUI = true
         end
@@ -49,6 +50,7 @@ events:SetScript('OnEvent', function(self, event, name)
             self:RegisterEvent(other)
         end
         ns.CreateMinimapButton()
+        ns.CreateCharacterButton()
         ns.UpdateDropAlerts()
     end
 end)

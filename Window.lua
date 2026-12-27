@@ -3,11 +3,12 @@ local _, ns = ...
 
 local COLORS, MEDIA = ns.COLORS, ns.MEDIA
 local TOP, SIDE, FOOTER = 63, 8, 32 -- Title and buttons, the left and right edge, the line below
+local DETAILS = 134 -- The box below the slim list, with its dropdowns
 local MAX_ROWS = 16 -- Two weapons
 local LINE_ROWS = 15 -- What the heights below are made for
 
 local VIEWS = {
-    { key = 'slim', label = 'Slim list', icon = 'view-slim.png', width = 384, height = 636, rowHeight = 25 },
+    { key = 'slim', label = 'Slim list', icon = 'view-slim.png', width = 384, height = 666, rowHeight = 25 },
     { key = 'sheet', label = 'Character sheet', icon = 'view-sheet.png', width = 680, height = 585, rowHeight = 58 },
     { key = 'table', label = 'Wide table', icon = 'view-table.png', width = 920, height = 512, rowHeight = 25 },
 }
@@ -62,6 +63,102 @@ local function Tab(parent, label, width, height, onClick)
         button.line:SetColorTexture(r, g, b)
     end)
     return button
+end
+
+-- A box that shows what is picked, and opens a menu to pick another
+local function Dropdown(parent, width, build)
+    local button = CreateFrame('Button', nil, parent)
+    button:SetSize(width, 20)
+    local fill = button:CreateTexture(nil, 'BACKGROUND', nil, 4)
+    fill:SetColorTexture(0, 0, 0, 0.4)
+    fill:SetAllPoints()
+    local hover = button:CreateTexture(nil, 'HIGHLIGHT')
+    hover:SetColorTexture(1, 1, 1, 0.08)
+    hover:SetAllPoints()
+    button.value = Text(button)
+    button.value:SetPoint('LEFT', 6, 0)
+    button.value:SetPoint('RIGHT', -20, 0)
+    local arrow = button:CreateTexture(nil, 'ARTWORK')
+    arrow:SetTexture(MEDIA .. 'up.png')
+    arrow:SetTexCoord(0, 1, 1, 0) -- Pointing down
+    arrow:SetVertexColor(0.65, 0.65, 0.65)
+    arrow:SetSize(9, 9)
+    arrow:SetPoint('RIGHT', -6, 0)
+    button:SetScript('OnClick', function(self)
+        MenuUtil.CreateContextMenu(self, build)
+    end)
+    return ns.Style('boxes', button)
+end
+
+local function AddOptions(menu, options, pick)
+    for _, option in ipairs(options) do
+        menu:CreateRadio(option.label, function()
+            return option.picked
+        end, function()
+            pick(option.want)
+            ns.Refresh()
+            return MenuResponse.CloseAll
+        end)
+    end
+end
+
+local function EnchantMenu(menu, row, options)
+    AddOptions(menu, options, function(want)
+        ns.SetPick(row, 'enchant', want)
+    end)
+end
+
+local function GemMenu(menu, row, socket)
+    AddOptions(menu, ns.GemOptions(row, socket), function(want)
+        ns.SetPick(row, 'gem', want, socket)
+    end)
+end
+
+-- The menu of a right click on a line of the list
+local function RowMenu(owner, row)
+    local enchants, sockets = ns.EnchantOptions(row), ns.GemSockets(row)
+    local tick = row.tooLow or row.accepted
+    if not (enchants or sockets > 0 or tick) then
+        return
+    end
+    MenuUtil.CreateContextMenu(owner, function(_, menu)
+        menu:CreateTitle(row.name)
+        if tick then
+            menu:CreateCheckbox(('Good enough for me at %d'):format(row.level), function()
+                return row.accepted == true
+            end, function()
+                ns.SetAccepted(row, not row.accepted)
+                ns.Refresh()
+                return MenuResponse.CloseAll
+            end)
+        end
+        if enchants then
+            menu:CreateTitle('Enchant')
+            EnchantMenu(menu, row, enchants)
+        end
+        for socket = 1, sockets do
+            local label = sockets > 1 and ('Gem ' .. socket) or 'Gem'
+            GemMenu(menu:CreateButton(label), row, socket)
+        end
+    end)
+end
+
+-- The tick on the icon of a slot where you have your BiS
+local function Badge(frame, icon, point, x, y)
+    local holder = CreateFrame('Frame', nil, frame)
+    holder:SetSize(13, 13)
+    holder:SetPoint('CENTER', icon, point, x, y)
+    local back = holder:CreateTexture(nil, 'OVERLAY', nil, 1)
+    back:SetTexture(MEDIA .. 'dot.png')
+    back:SetVertexColor(0.05, 0.05, 0.05)
+    back:SetAllPoints()
+    local tick = holder:CreateTexture(nil, 'OVERLAY', nil, 2)
+    tick:SetTexture(MEDIA .. 'tick.png')
+    tick:SetAllPoints()
+    ns.WithAccent(function(r, g, b)
+        tick:SetVertexColor(r, g, b)
+    end)
+    return holder
 end
 
 local function Pane(parent)
@@ -169,17 +266,8 @@ local function RowFrame(parent, height)
     end)
     frame:SetScript('OnMouseUp', function(self, button)
         local row = self.row
-        if button == 'RightButton' and row and (row.tooLow or row.accepted) then
-            MenuUtil.CreateContextMenu(self, function(_, menu)
-                menu:CreateTitle(row.name)
-                menu:CreateCheckbox(('Good enough for me at %d'):format(row.level), function()
-                    return row.accepted == true
-                end, function()
-                    ns.SetAccepted(row, not row.accepted)
-                    ns.Refresh()
-                    return MenuResponse.CloseAll
-                end)
-            end)
+        if button == 'RightButton' and row and row.key then
+            RowMenu(self, row)
         end
     end)
     return frame
@@ -218,14 +306,43 @@ local function BuildSlim(parent)
     local details = Pane(view)
     details:SetPoint('BOTTOMLEFT', SIDE, FOOTER)
     details:SetPoint('BOTTOMRIGHT', -SIDE, FOOTER)
-    details:SetHeight(104)
+    details:SetHeight(DETAILS)
     local lines = {}
-    for i = 1, 5 do
+    for i = 1, 3 do -- Name, what and where, embellishment
         lines[i] = Text(details, i == 1 and 'GameFontHighlight')
-        lines[i]:SetPoint('TOPLEFT', 8, -8 - (i - 1) * 18)
         lines[i]:SetPoint('RIGHT', -8, 0)
     end
+    lines[1]:SetPoint('TOPLEFT', 8, -8)
+    lines[2]:SetPoint('TOPLEFT', 8, -26)
     view.details = lines
+
+    -- One for the enchant and one for each socket (a neck can have two)
+    view.picks = {}
+    for i = 1, 3 do
+        local row = CreateFrame('Frame', nil, details)
+        row:SetPoint('TOPLEFT', 1, -42 - (i - 1) * 23)
+        row:SetPoint('RIGHT', -1, 0)
+        row:SetHeight(20)
+        row.label = Text(row)
+        row.label:SetPoint('LEFT', 7, 0)
+        Color(row.label, COLORS.gray)
+        row.dropdown = Dropdown(row, 300, function(_, menu)
+            if row.socket then
+                GemMenu(menu, row.row, row.socket)
+            else
+                EnchantMenu(menu, row.row, ns.EnchantOptions(row.row))
+            end
+        end)
+        row.dropdown:SetPoint('RIGHT', -7, 0)
+        -- The box cuts long texts off, so all of it is in the tooltip
+        row.dropdown:SetScript('OnEnter', function(self)
+            GameTooltip:SetOwner(self, 'ANCHOR_BOTTOMRIGHT')
+            GameTooltip:SetText(self.value:GetText(), 1, 1, 1, 1, true)
+            GameTooltip:Show()
+        end)
+        row.dropdown:SetScript('OnLeave', GameTooltip_Hide)
+        view.picks[i] = row
+    end
 
     local pane = Pane(view)
     pane:SetPoint('TOPLEFT', SIDE, -TOP)
@@ -248,21 +365,14 @@ local function BuildSlim(parent)
         ns.WithAccent(function(r, g, b)
             frame.selected:SetColorTexture(r, g, b, 0.15)
         end)
-        frame.check = frame:CreateTexture(nil, 'ARTWORK')
-        frame.check:SetAtlas('common-icon-checkmark')
-        frame.check:SetDesaturated(true)
-        frame.check:SetSize(12, 12)
-        frame.check:SetPoint('LEFT', 7, 0)
         frame.low = frame:CreateTexture(nil, 'ARTWORK')
         frame.low:SetTexture(MEDIA .. 'up.png')
         frame.low:SetVertexColor(unpack(COLORS.missing))
         frame.low:SetSize(12, 12)
         frame.low:SetPoint('LEFT', 7, 0)
-        ns.WithAccent(function(r, g, b)
-            frame.check:SetVertexColor(r, g, b)
-        end)
         frame.icon = Icon(frame, 18)
         frame.icon:SetPoint('LEFT', 23, 0)
+        frame.check = Badge(frame, frame.icon, 'BOTTOMRIGHT', 0, 1)
         frame.name = Text(frame)
         frame.name:SetPoint('LEFT', 46, 0)
         frame.name:SetPoint('RIGHT', -120, 0)
@@ -283,7 +393,7 @@ local function BuildSlim(parent)
             frame:SetShown(row ~= nil)
             if row then
                 frame.selected:SetShown(i == picked)
-                frame.check:SetShown(row.owned and not row.tooLow)
+                frame.check:SetShown(row.owned == true and not row.tooLow)
                 frame.low:SetShown(row.tooLow == true)
                 frame.icon:SetTexture(row.icon)
                 frame.icon:SetDesaturated(not row.owned)
@@ -305,19 +415,57 @@ local function BuildSlim(parent)
             table.insert(about, PlaceText(row))
             lines[2]:SetText(table.concat(about, '  ·  '))
             Color(lines[2], row.tooLow and COLORS.missing or COLORS.gray)
-            local n = 3
-            for _, extra in ipairs({
-                { row.enchant, COLORS.enchant },
-                { row.gem, COLORS.gem },
-                { row.embellishment, COLORS.enchant },
-            }) do
-                if extra[1] then
-                    local text, color = ExtraText(extra[1], extra[2])
-                    lines[n]:SetText(text)
-                    Color(lines[n], color)
-                    n = n + 1
+        end
+
+        local used = 0
+        local function Pick(label, socket, text, color)
+            used = used + 1
+            local line = view.picks[used]
+            line.row, line.socket = row, socket
+            line.label:SetText(label)
+            line.dropdown.value:SetText(text)
+            Color(line.dropdown.value, color)
+            line:Show()
+        end
+        if row and ns.EnchantOptions(row) then
+            local text, color = ExtraText(row.enchant, COLORS.enchant)
+            Pick('Enchant', nil, row.enchant and text or 'None on the list', color)
+        end
+        local sockets = row and math.min(ns.GemSockets(row), #view.picks - used) or 0
+        for socket = 1, sockets do
+            local text, color = 'None on the list', COLORS.gray
+            if row.gem and sockets == 1 then
+                text, color = ExtraText(row.gem, COLORS.gem)
+            else
+                local options = ns.GemOptions(row, socket)
+                for n, option in ipairs(options) do
+                    if option.picked and (n > 1 or row.item.gems and row.item.gems[socket]) then
+                        text = option.label:gsub(' %(from the list%)$', '')
+                        local state = row.gem and row.gem.state
+                        color = state == 'done' and COLORS.gem or COLORS.gray
+                        for _, want in ipairs(state == 'missing' and row.gem.wants or {}) do
+                            if want.name == text then
+                                text, color = 'Missing: ' .. text, COLORS.missing
+                            end
+                        end
+                        if state == 'later' then
+                            color = row.gem.wornLacks and COLORS.missing or COLORS.gem
+                        end
+                    end
                 end
             end
+            Pick(sockets > 1 and 'Gem ' .. socket or 'Gem', socket, text, color)
+        end
+        for i = used + 1, #view.picks do
+            view.picks[i]:Hide()
+        end
+        if row and row.embellishment then
+            local text, color = ExtraText(row.embellishment, COLORS.enchant)
+            lines[3]:ClearAllPoints()
+            lines[3]:SetPoint('TOPLEFT', 8, -44 - used * 23)
+            lines[3]:SetPoint('RIGHT', -8, 0)
+            lines[3]:SetText(text)
+            Color(lines[3], color)
         end
     end
     return view
@@ -347,6 +495,7 @@ local function BuildSheet(parent)
         frame.icon:SetPoint('CENTER', frame.border)
         frame.level = frame:CreateFontString(nil, 'OVERLAY', 'NumberFontNormal')
         frame.level:SetPoint('BOTTOM', frame.icon, 'BOTTOM', 0, 2)
+        frame.check = Badge(frame, frame.icon, 'TOPRIGHT', 0, 0)
         frame.lines = {}
         for n = 1, 3 do
             local line = Text(frame, n == 1 and 'GameFontHighlight')
@@ -377,6 +526,7 @@ local function BuildSheet(parent)
                 frame.icon:SetTexture(row.icon)
                 frame.icon:SetDesaturated(not row.owned)
                 frame.level:SetText(row.level or '')
+                frame.check:SetShown(row.owned == true and not row.tooLow)
                 frame.lines[1]:SetText(row.name)
                 Color(frame.lines[1], NameColor(row))
                 frame.lines[2]:SetText(row.slot .. '  ·  ' .. PlaceText(row))
@@ -441,6 +591,7 @@ local function BuildTable(parent)
         end
         frame.icon = Icon(frame, 18)
         frame.icon:SetPoint('LEFT', 74, 0)
+        frame.check = Badge(frame, frame.icon, 'BOTTOMRIGHT', 0, 1)
         frame.level = Text(frame, nil, 'RIGHT')
         frame.level:SetPoint('LEFT', 272, 0)
         frame.level:SetWidth(28)
@@ -456,6 +607,7 @@ local function BuildTable(parent)
                 local cells = frame.cells
                 frame.icon:SetTexture(row.icon)
                 frame.icon:SetDesaturated(not row.owned)
+                frame.check:SetShown(row.owned == true and not row.tooLow)
                 cells[1]:SetText(row.slot)
                 Color(cells[1], COLORS.gray)
                 cells[2]:SetText(row.name)
@@ -652,7 +804,7 @@ local function Window(name, title, level)
     return ns.Style('windows', frame)
 end
 
-ns.UI = { Text = Text, Button = Button, Pane = Pane, Tooltip = Tooltip, Window = Window }
+ns.UI = { Text = Text, Button = Button, Dropdown = Dropdown, Pane = Pane, Tooltip = Tooltip, Window = Window }
 
 local function OpenImporter()
     if not importer then

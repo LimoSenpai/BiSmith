@@ -1,13 +1,13 @@
 """The window: opening, the three views, the menu, the import and both looks."""
 from wow import Client, check, finish, plain
 
-c = Client('bags[1] = "|Hitem:271495::::::::90:254::::|h[Chest]|h"')
+c = Client('bags[1] = "|Hitem:271495::::::::90:254::::|h[Chest]|h"; sockets[271495] = 0')
 g, ns = c.g, c.ns
 check("the addon adds only its own global names", c.leaks <= {"BiSmith_Toggle", "SLASH_BISMITH1"}, c.leaks)
 w = c.open()
 click = lambda b: b.Fire(b, "OnClick")
 page = lambda: [k for k, p in w.pages.items() if p.shown]
-check("opens as the slim list, 384 x 636", (w.shown, w.w, w.h, page()) == (True, 384, 636, ["slim"]), (w.w, w.h, page()))
+check("opens as the slim list, 384 x 666", (w.shown, w.w, w.h, page()) == (True, 384, 666, ["slim"]), (w.w, w.h, page()))
 check("the footer says what to add and what you own", (w.footer.text, w["count"].text) == ("Add now: chest enchant", "1 of 15 done"), (w.footer.text, w["count"].text))
 check("the tab counts what is left", w.tabs.get.text == "To get (14)", w.tabs.get.text)
 slim = w.pages.slim
@@ -17,7 +17,8 @@ check("not owned is a hollow gray dot", "ring.png" in slim.rows[1].dots[1].textu
 check("no dot where nothing is needed", not slim.rows[4].dots[1].shown)
 check("rows show real icons", chest.icon.texture == 1000 + 271495)
 click(chest)
-check("a click shows the details", [slim.details[i].text for i in (1, 3)] == ["Skulking Viper's Scuteplate", "Missing: Mark of the Worldsoul"], [slim.details[i].text for i in range(1, 6)])
+picks = lambda s: [(p.label.text, p.dropdown.value.text) for p in s.picks.values() if p.shown]
+check("a click shows the details", slim.details[1].text == "Skulking Viper's Scuteplate" and picks(slim) == [("Enchant", "Missing: Mark of the Worldsoul")], picks(slim))
 chest.Fire(chest, "OnEnter")
 check("pointing at your item shows your item", "271495" in g.GameTooltip.link and "Hitem" in g.GameTooltip.link)
 row = slim.rows[2]; row.Fire(row, "OnEnter")
@@ -79,7 +80,7 @@ low.Fire(low, "OnMouseUp", "RightButton"); c2.g.menu.checkbox.pick()
 check("the tick can be taken away", low.low.shown and w2["count"].text == "0 of 15 done")
 c2.g.menu = None
 other = w2.pages.slim.rows[1]; other.Fire(other, "OnMouseUp", "RightButton")
-check("items you don't own have no such menu", c2.g.menu is None)
+check("items you don't own have nothing to tick off", c2.g.menu is None or c2.g.menu.checkbox is None)
 
 # Menu
 click(w.list)
@@ -151,7 +152,7 @@ def bracers(bonus):
     slim.Fire(slim, "OnClick")
     dot = slim.dots[3]
     out = {"dot": (dot.texture.split("\\")[-1].split("/")[-1], [round(x, 2) for x in plain(dot.color)[:3]]),
-           "details": [win.pages.slim.details[i].text for i in range(3, 6)]}
+           "details": [win.pages.slim.details[3].text]}
     for key in ("sheet", "table"):
         win.views[key].Fire(win.views[key], "OnClick")
     out["sheet"] = (win.pages.sheet.rows[6].lines[3].text, plain(win.pages.sheet.rows[6].lines[3].color))
@@ -185,7 +186,7 @@ for name, specs in SPECS.items():
             for view, extra in (("slim", 25), ("sheet", 0), ("table", 25)):
                 click(win.views[view])
                 n = int(win["count"].text.split()[2])
-                base = {"slim": 636, "sheet": 585, "table": 512}[view]
+                base = {"slim": 666, "sheet": 585, "table": 512}[view]
                 if not 15 <= n <= 16 or win.h != base + (extra if n == 16 else 0):
                     broken.append((name, spec, radio.label, view, n, win.h))
             click(win.tabs.get); click(win.tabs.gear)
@@ -207,13 +208,97 @@ check("the footer names it", win.footer.text == "Add now: shoulder enchant", win
 dot = win.pages.slim.rows[3].dots[1]
 check("its slot has a hollow yellow dot", "ring.png" in dot.texture and plain(dot.color)[0] == 1)
 click(win.pages.slim.rows[3])
-check("the details say why", win.pages.slim.details[3].text.endswith("(now: none)"), win.pages.slim.details[3].text)
+value = win.pages.slim.picks[1].dropdown.value.text
+check("the details say why", value.endswith("(now: none)"), value)
 for key in ("slim", "sheet", "table"):
     click(win.views[key]); click(win.tabs.get); click(win.pages.get.tabs.other)
     line = next(l for l in win.pages.get.lines.values() if l.shown and l.what.text == "Old Pads")
     line.Fire(line, "OnEnter")
     check(f"To get lists it with its tooltip in the {key} view", line.where.text == "Shoulder: no enchant" and "903" in s.g.GameTooltip.link)
     click(win.tabs.gear)
+
+# The tick: only where you have your item, and it is good enough
+s = Client('bags[1] = "|Hitem:271495::::::::90:254::::|h[Chest]|h"')
+win = s.open()
+for key in ("slim", "sheet", "table"):
+    click(win.views[key])
+    ticks = [i for i in range(1, 17) if win.pages[key].rows[i] and win.pages[key].rows[i].shown and win.pages[key].rows[i].check.shown]
+    check(f"{key}: a tick only on the slot you have", ticks == [5], ticks)
+
+# Your own enchant and gem
+s = Client('bags[1] = "|Hitem:271495:243974:::::::90:254::::|h[Chest]|h"; enchants[243974] = "Mark of the Rootwarden"; sockets[271495] = 0')
+g2 = s.g
+win = s.open()
+slim = win.pages.slim
+chest = slim.rows[5]
+click(chest)
+value = lambda: [(p.label.text, p.dropdown.value.text) for p in slim.picks.values() if p.shown]
+check("another enchant than the list's", value() == [("Enchant", "Mark of the Worldsoul (now: Mark of the Rootwarden)")], value())
+click(slim.picks[1].dropdown)
+radios = list(g2.menu.radios.values())
+labels_ = [r.label for r in radios]
+check("the dropdown offers the list's and the others, each once", labels_[0] == "Mark of the Worldsoul (from the list)"
+      and sorted(labels_[1:]) == ["Mark of the Magister", "Mark of the Rootwarden"], labels_)
+next(r for r in radios if r.label == "Mark of the Rootwarden").pick()
+check("picked: it now counts as done", value() == [("Enchant", "Mark of the Rootwarden")] and "chest" not in (win.footer.text or ""), (value(), win.footer.text))
+s.do("menu = nil")
+chest.Fire(chest, "OnMouseUp", "RightButton")
+radios = list(g2.menu.radios.values())
+check("the right-click menu shows what is picked", [r.label for r in radios if r.isOn()] == ["Mark of the Rootwarden"])
+radios[0].pick()
+check("back to the list's", value()[0][1].startswith("Mark of the Worldsoul (now:") and not list(g2.BiSmithDB.characters["Player-1"][254].picks.keys()))
+click(slim.rows[1])  # The head: enchant and gem
+check("an item with both has two dropdowns", [v[0] for v in value()] == ["Enchant", "Gem"], value())
+slim.rows[1].Fire(slim.rows[1], "OnMouseUp", "RightButton")
+gem = next(r for r in g2.menu.subs["Gem"].values() if r.label == "Flawless Quick Lapis")
+gem.pick()
+check("a picked gem is shown and saved", value()[1] == ("Gem", "Flawless Quick Lapis"), value())
+click(win.tabs.get); click(win.pages.get.tabs.other)
+whats = [l.what.text for l in win.pages.get.lines.values() if l.shown]
+check("and To get asks for that one", any(x.startswith("Flawless Quick Lapis") for x in whats), whats)
+
+# The button on the character window
+CHAR = """CharacterFrame = CreateFrame("Frame", "CharacterFrame", UIParent); CharacterFrame.shown = false
+CharacterFrameTab1 = CreateFrame("Button", nil, CharacterFrame); CharacterFrameTab1.w, CharacterFrameTab1.h = 90, 32
+function CharacterFrame:GetRight() return 700 end
+function PanelTemplates_TabResize() end
+function PanelTemplates_DeselectTab() end
+templates_ok = true"""
+
+
+def buttons(s):
+    found = s.do("""local t = {} for _, f in ipairs(frames) do
+        if f.parent == CharacterFrame and f.clicks and f.shown then t[#t + 1] = f end end return t""")
+    return list(found.values())
+
+
+s = Client()
+s.do("""CharacterFrame = CreateFrame("Frame", "CharacterFrame", UIParent); CharacterFrame.shown = false
+function PanelTemplates_TabResize() end
+function PanelTemplates_DeselectTab() end""")
+s.ns.CreateCharacterButton()
+s.do("CharacterFrame:Show(); runTimers()")
+found = buttons(s)
+check("a tab below the character window", len(found) == 1 and found[0].text == "BiSmith" and found[0].points.TOPRIGHT, len(found))
+click(found[0])
+check("it opens BiSmith, and closes it again", s.ns.IsOpen() and not click(found[0]) and not s.ns.IsOpen())
+found[0].Fire(found[0], "OnClick", "RightButton")
+options = s.g.BiSmithOptions
+click(options.characterButton)
+radios = list(s.g.menu.radios.values())
+check("the options offer both places and off", [r.label for r in radios] == ["Tab at the bottom", "Tab on the side", "Off"])
+radios[1].pick()
+found = buttons(s)
+check("on the side", len(found) == 1 and found[0].points.TOPLEFT and found[0].w == 32, len(found))
+radios[2].pick()
+check("off", buttons(s) == [])
+radios[0].pick()
+s.do("""EUI_CharSheet_StatsPanel = CreateFrame("Frame", nil, CharacterFrame)
+EUI_CharSheet_CalcTab = CreateFrame("Button", nil, CharacterFrame)
+CharacterFrame:Hide(); CharacterFrame:Show(); runTimers()""")
+found = buttons(s)
+s.g.tested = found[0]
+check("on EllesmereUI's window: left of its Upgrades button", len(found) == 1 and s.do("return tested.points.RIGHT[1] == EUI_CharSheet_CalcTab"), len(found))
 
 # EllesmereUI
 e = Client(ellesmere=True)

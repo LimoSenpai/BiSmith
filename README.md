@@ -9,6 +9,9 @@ It shows the best gear for your spec, what you already own, where to get the res
 - `/bismith` opens the window. So does the addon menu at the minimap.
 - Click an item to open the boss that drops it in the Adventure Guide. In the slim list, click the selected item.
 - The minimap button opens it too. Middle-click it for **To get**, right-click it for the options, and drag it to move it. You can turn it off in the options.
+- A **BiSmith** tab below your character window opens it as well. In the options you can move it to the side of that window, or turn it off.
+- A tick on an item's icon means you have your best item in that slot.
+- Want another enchant or gem than the list's? Right-click the item, or use the dropdowns under the slim list. It is saved for each character and spec.
 - The cog in the title, or `/bismith options`, opens the options. With EllesmereUI installed, you can turn off **Match EllesmereUI** there for the standard look.
 - The three small buttons in the title switch between **Slim list**, **Character sheet** and **Wide table**.
 - **To get** lists what is missing in three tabs. **Dungeons** starts with the one where you still need the most items, marked "Run next". **Raids** goes by raid. **Other** has upgrades, crafted items, gear you wear that is not finished, and what to buy now and later.
@@ -35,5 +38,6 @@ MIT, see [LICENSE](LICENSE). The picks from Icy Veins are used with their permis
 
 - `python tools/build_lists.py --all --refresh` reads the guides again and writes `Data/`.
 - `python tests/test_gear.py`, and the other tests in `tests/`, run the addon in a simulated WoW (`pip install lupa`).
+- `python tools/build_extras.py` writes `Data/Extras.lua`, what you can pick from, out of the lists. `build_lists.py` runs it too.
 - `python tools/make_media.py` draws the images (`pip install pillow`).
 - `git archive --format=zip --prefix=BiSmith/ -o BiSmith.zip HEAD` makes the file for players from the last commit. `.gitattributes` says what it leaves out, and `python tests/test_package.py` checks it. Nothing is uploaded by itself.

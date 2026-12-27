@@ -24,4 +24,7 @@ First version, 0.1.0.
 - A small options window, where you can turn the minimap button, the "BiS for you" line and the drop alerts off, and the EllesmereUI look if you have EllesmereUI. Open it with the cog in the title or `/bismith options`.
 - "Link to this guide" in the list menu shows the address of the Icy Veins guide your list comes from, ready to copy.
 - BiSmith now has a licence (MIT) and a credits file.
+- A tick on the item's icon shows the slots where you have your best item.
+- Pick another enchant or gem than the list's, from the right-click menu of an item or the dropdowns under the slim list. "To get" then asks for yours.
+- A button on the character window, as a tab below it or on its side. It matches EllesmereUI's character window if you use that one.
 - For the developer: `python tools/build_lists.py --all` rebuilds the lists in `Data/`. Players never need it.

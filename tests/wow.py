@@ -75,6 +75,7 @@ end
 function templates.ScrollFrameTemplate(f) f.ScrollBar = newObject("Frame", f) end
 function templates.InsetFrameTemplate(f) f.Bg, f.NineSlice = newObject("Texture", f), newObject("Frame", f) end
 function templates.UIPanelButtonTemplate() end
+function templates.PanelTabButtonTemplate() end
 function CreateFrame(kind, name, parent, template)
     local f = newObject(kind, parent)
     if name then _G[name] = f end
@@ -192,10 +193,15 @@ function StaticPopup_Show(which, _, _, data) popup = { which = which, data = dat
 -- Menus: remembers the entries, so that a test can pick one
 MenuResponse = { CloseAll = 2 }
 MenuUtil = { CreateContextMenu = function(owner, build)
-    menu = { titles = {}, radios = {}, buttons = {} }
+    menu = { titles = {}, radios = {}, buttons = {}, subs = {} }
     build(owner, { CreateTitle = function(_, t) table.insert(menu.titles, t) end, CreateDivider = function() end,
         CreateCheckbox = function(_, label, isOn, pick) menu.checkbox = { label = label, isOn = isOn, pick = pick } end,
-        CreateButton = function(_, label, pick) menu.buttons[label] = pick end,
+        CreateButton = function(_, label, pick)
+            if pick then menu.buttons[label] = pick return end
+            local sub = {}
+            menu.subs[label] = sub
+            return { CreateRadio = function(_, text, isOn, choose) table.insert(sub, { label = text, isOn = isOn, pick = choose }) end }
+        end,
         CreateRadio = function(_, label, isOn, pick) table.insert(menu.radios, { label = label, isOn = isOn, pick = pick }) end })
 end }
 
