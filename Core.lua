@@ -48,7 +48,11 @@ events:SetScript('OnEvent', function(self, event, name)
         for _, other in ipairs(EVENTS) do
             self:RegisterEvent(other)
         end
+        if ns.db.characterButton == nil then
+            ns.db.characterButton = 'tab'
+        end
         ns.CreateMinimapButton()
+        ns.UpdateCharacterButton()
         ns.UpdateDropAlerts()
     end
 end)

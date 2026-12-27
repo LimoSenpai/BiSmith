@@ -79,7 +79,7 @@ low.Fire(low, "OnMouseUp", "RightButton"); c2.g.menu.checkbox.pick()
 check("the tick can be taken away", low.low.shown and w2["count"].text == "0 of 15 done")
 c2.g.menu = None
 other = w2.pages.slim.rows[1]; other.Fire(other, "OnMouseUp", "RightButton")
-check("items you don't own have no such menu", c2.g.menu is None)
+check("items you don't own have nothing to tick off", c2.g.menu.checkbox is None)
 
 # Menu
 click(w.list)

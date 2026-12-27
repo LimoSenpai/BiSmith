@@ -75,6 +75,9 @@ end
 function templates.ScrollFrameTemplate(f) f.ScrollBar = newObject("Frame", f) end
 function templates.InsetFrameTemplate(f) f.Bg, f.NineSlice = newObject("Texture", f), newObject("Frame", f) end
 function templates.UIPanelButtonTemplate() end
+function templates.PanelTabButtonTemplate() end
+function PanelTemplates_TabResize(tab) tab.w, tab.h = 80, 32 end
+function PanelTemplates_DeselectTab() end
 function CreateFrame(kind, name, parent, template)
     local f = newObject(kind, parent)
     if name then _G[name] = f end
@@ -192,11 +195,18 @@ function StaticPopup_Show(which, _, _, data) popup = { which = which, data = dat
 -- Menus: remembers the entries, so that a test can pick one
 MenuResponse = { CloseAll = 2 }
 MenuUtil = { CreateContextMenu = function(owner, build)
-    menu = { titles = {}, radios = {}, buttons = {} }
-    build(owner, { CreateTitle = function(_, t) table.insert(menu.titles, t) end, CreateDivider = function() end,
-        CreateCheckbox = function(_, label, isOn, pick) menu.checkbox = { label = label, isOn = isOn, pick = pick } end,
-        CreateButton = function(_, label, pick) menu.buttons[label] = pick end,
-        CreateRadio = function(_, label, isOn, pick) table.insert(menu.radios, { label = label, isOn = isOn, pick = pick }) end })
+    menu = { titles = {}, radios = {}, buttons = {}, subs = {} }
+    local function Level(into)
+        return { CreateTitle = function(_, t) table.insert(menu.titles, t) end, CreateDivider = function() end,
+            CreateCheckbox = function(_, label, isOn, pick) menu.checkbox = { label = label, isOn = isOn, pick = pick } end,
+            CreateButton = function(_, label, pick)
+                if pick then menu.buttons[label] = pick return end
+                into.subs[label] = { radios = {}, subs = {} }
+                return Level(into.subs[label])
+            end,
+            CreateRadio = function(_, label, isOn, pick) table.insert(into.radios, { label = label, isOn = isOn, pick = pick }) end }
+    end
+    build(owner, Level(menu))
 end }
 
 -- Encounter Journal: tiers -> instances -> loot. "calls" counts the reading.
@@ -256,7 +266,7 @@ function globalNames() local t = {}; for k in pairs(_G) do t[k] = true end; retu
 ELLESMERE = r'''
 skinned = {}
 local S = setmetatable({}, { __index = function(_, k) error("EUI has no " .. k) end })
-for _, k in ipairs({ "Shell", "Panel", "Inset", "FadeNineSlice", "Button", "StateButtonLabel", "ScrollBar", "CloseButton", "Font", "White" }) do
+for _, k in ipairs({ "Shell", "Panel", "Inset", "FadeNineSlice", "Button", "StateButtonLabel", "ScrollBar", "CloseButton", "Font", "White", "Tab", "SetTabSelection" }) do
     S[k] = function(frame) assert(frame, k); skinned[k] = (skinned[k] or 0) + 1 end
 end
 S.Font = function(text) assert(text.kind == "FontString"); text.font = "EUI"; skinned.Font = (skinned.Font or 0) + 1 end

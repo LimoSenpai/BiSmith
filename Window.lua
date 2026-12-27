@@ -144,6 +144,87 @@ function ns.PicksFirst(frame)
     return frame.index ~= nil and frame.index ~= picked
 end
 
+-------------------------------------------------------------------------------
+-- Picking an enchant or gem
+-------------------------------------------------------------------------------
+
+local function Radios(menu, row, kind, socket, options)
+    local function Add(label, option)
+        menu:CreateRadio(label, function()
+            local picked = ns.Picked(row, kind, socket)
+            return (picked and picked.id) == (option and option.id)
+        end, function()
+            ns.Pick(row, kind, socket, option)
+            ns.Refresh()
+            return MenuResponse.CloseAll
+        end)
+    end
+    Add("List's pick: " .. (ns.ListPick(row, kind, socket) or 'none'), nil)
+    for _, option in ipairs(options) do
+        -- A gem's name in your language, once the game knows it
+        Add(kind == 'gem' and C_Item.GetItemInfo(option.id) or option.name, option)
+    end
+end
+
+-- The choices of one kind, straight into the menu, or one submenu for each socket
+local function PickEntries(menu, row, kind)
+    local options = ns.Options(row, kind)
+    if kind ~= 'gem' or ns.Sockets(row) < 2 then
+        Radios(menu, row, kind, 1, options)
+        return
+    end
+    for socket = 1, ns.Sockets(row) do
+        Radios(menu:CreateButton('Socket ' .. socket), row, kind, socket, options)
+    end
+end
+
+local function RowMenu(frame, row)
+    local tick = row.tooLow or row.accepted
+    local enchant = #ns.Options(row, 'enchant') > 0
+    local gem = #ns.Options(row, 'gem') > 0
+    if not (tick or enchant or gem) then
+        return
+    end
+    MenuUtil.CreateContextMenu(frame, function(_, menu)
+        menu:CreateTitle(row.name)
+        if tick then
+            menu:CreateCheckbox(('Good enough for me at %d'):format(row.level), function()
+                return row.accepted == true
+            end, function()
+                ns.SetAccepted(row, not row.accepted)
+                ns.Refresh()
+                return MenuResponse.CloseAll
+            end)
+        end
+        if enchant then
+            PickEntries(menu:CreateButton('Enchant'), row, 'enchant')
+        end
+        if gem then
+            PickEntries(menu:CreateButton('Gem'), row, 'gem')
+        end
+    end)
+end
+
+-- A small tick on an icon: your best-in-slot piece is there
+local function Tick(frame, icon, size, point)
+    local holder = CreateFrame('Frame', nil, frame)
+    holder:SetSize(size, size)
+    holder:SetPoint('CENTER', icon, point, point:find('LEFT') and 2 or -2, point:find('TOP') and -2 or 2)
+    local back = holder:CreateTexture(nil, 'ARTWORK')
+    back:SetTexture(MEDIA .. 'dot.png')
+    back:SetVertexColor(0, 0, 0)
+    back:SetAllPoints()
+    local mark = holder:CreateTexture(nil, 'OVERLAY')
+    mark:SetAtlas('common-icon-checkmark')
+    mark:SetDesaturated(true)
+    mark:SetPoint('CENTER')
+    mark:SetSize(size - 3, size - 3)
+    ns.WithAccent(function(r, g, b)
+        mark:SetVertexColor(r, g, b)
+    end)
+    return holder
+end
+
 -- A line you can point at (item tooltip) and click (pick it, show its boss, or link it in chat)
 local function RowFrame(parent, height)
     local frame = CreateFrame('Button', nil, parent)
@@ -169,17 +250,8 @@ local function RowFrame(parent, height)
     end)
     frame:SetScript('OnMouseUp', function(self, button)
         local row = self.row
-        if button == 'RightButton' and row and (row.tooLow or row.accepted) then
-            MenuUtil.CreateContextMenu(self, function(_, menu)
-                menu:CreateTitle(row.name)
-                menu:CreateCheckbox(('Good enough for me at %d'):format(row.level), function()
-                    return row.accepted == true
-                end, function()
-                    ns.SetAccepted(row, not row.accepted)
-                    ns.Refresh()
-                    return MenuResponse.CloseAll
-                end)
-            end)
+        if button == 'RightButton' and row and row.listItem and not row.unmatched then
+            RowMenu(self, row)
         end
     end)
     return frame
@@ -227,6 +299,33 @@ local function BuildSlim(parent)
     end
     view.details = lines
 
+    -- The enchant and gem lines are dropdowns where you can pick another one
+    local drops = {}
+    for i = 3, 5 do
+        local drop = CreateFrame('Button', nil, details)
+        drop:SetPoint('TOPLEFT', 5, -6 - (i - 1) * 18)
+        drop:SetPoint('RIGHT', -5, 0)
+        drop:SetHeight(17)
+        local back = drop:CreateTexture(nil, 'BACKGROUND', nil, 3)
+        back:SetColorTexture(1, 1, 1, 0.06)
+        back:SetAllPoints()
+        local hover = drop:CreateTexture(nil, 'HIGHLIGHT')
+        hover:SetColorTexture(1, 1, 1, 0.08)
+        hover:SetAllPoints()
+        local arrow = drop:CreateTexture(nil, 'ARTWORK')
+        arrow:SetTexture('Interface\\Buttons\\Arrow-Down-Up')
+        arrow:SetSize(12, 12)
+        arrow:SetPoint('RIGHT', -4, -2)
+        drop:SetScript('OnClick', function(self)
+            MenuUtil.CreateContextMenu(self, function(_, menu)
+                menu:CreateTitle(self.kind == 'gem' and 'Gem' or 'Enchant')
+                PickEntries(menu, self.row, self.kind)
+            end)
+        end)
+        drops[i] = drop
+    end
+    view.drops = drops
+
     local pane = Pane(view)
     pane:SetPoint('TOPLEFT', SIDE, -TOP)
     pane:SetPoint('BOTTOMRIGHT', details, 'TOPRIGHT', 0, 6)
@@ -248,21 +347,14 @@ local function BuildSlim(parent)
         ns.WithAccent(function(r, g, b)
             frame.selected:SetColorTexture(r, g, b, 0.15)
         end)
-        frame.check = frame:CreateTexture(nil, 'ARTWORK')
-        frame.check:SetAtlas('common-icon-checkmark')
-        frame.check:SetDesaturated(true)
-        frame.check:SetSize(12, 12)
-        frame.check:SetPoint('LEFT', 7, 0)
         frame.low = frame:CreateTexture(nil, 'ARTWORK')
         frame.low:SetTexture(MEDIA .. 'up.png')
         frame.low:SetVertexColor(unpack(COLORS.missing))
         frame.low:SetSize(12, 12)
         frame.low:SetPoint('LEFT', 7, 0)
-        ns.WithAccent(function(r, g, b)
-            frame.check:SetVertexColor(r, g, b)
-        end)
         frame.icon = Icon(frame, 18)
         frame.icon:SetPoint('LEFT', 23, 0)
+        frame.check = Tick(frame, frame.icon, 11, 'BOTTOMRIGHT')
         frame.name = Text(frame)
         frame.name:SetPoint('LEFT', 46, 0)
         frame.name:SetPoint('RIGHT', -120, 0)
@@ -283,7 +375,7 @@ local function BuildSlim(parent)
             frame:SetShown(row ~= nil)
             if row then
                 frame.selected:SetShown(i == picked)
-                frame.check:SetShown(row.owned and not row.tooLow)
+                frame.check:SetShown(row.achieved == true)
                 frame.low:SetShown(row.tooLow == true)
                 frame.icon:SetTexture(row.icon)
                 frame.icon:SetDesaturated(not row.owned)
@@ -295,8 +387,12 @@ local function BuildSlim(parent)
             end
         end
         local row = rows[picked]
-        for _, line in ipairs(lines) do
+        for i, line in ipairs(lines) do
             line:SetText('')
+            line:SetPoint('RIGHT', -8, 0)
+            if drops[i] then
+                drops[i]:Hide()
+            end
         end
         if row then
             lines[1]:SetText(row.name)
@@ -307,14 +403,24 @@ local function BuildSlim(parent)
             Color(lines[2], row.tooLow and COLORS.missing or COLORS.gray)
             local n = 3
             for _, extra in ipairs({
-                { row.enchant, COLORS.enchant },
-                { row.gem, COLORS.gem },
+                { row.enchant, COLORS.enchant, 'enchant' },
+                { row.gem, COLORS.gem, 'gem' },
                 { row.embellishment, COLORS.enchant },
             }) do
-                if extra[1] then
+                local kind = extra[3]
+                local choosable = kind and not row.unmatched and #ns.Options(row, kind) > 0
+                if extra[1] or choosable then
                     local text, color = ExtraText(extra[1], extra[2])
+                    if not extra[1] then
+                        text = kind == 'gem' and 'Pick a gem' or 'Pick an enchant'
+                    end
                     lines[n]:SetText(text)
                     Color(lines[n], color)
+                    if choosable then
+                        lines[n]:SetPoint('RIGHT', -24, 0)
+                        drops[n].row, drops[n].kind = row, kind
+                        drops[n]:Show()
+                    end
                     n = n + 1
                 end
             end
@@ -347,6 +453,7 @@ local function BuildSheet(parent)
         frame.icon:SetPoint('CENTER', frame.border)
         frame.level = frame:CreateFontString(nil, 'OVERLAY', 'NumberFontNormal')
         frame.level:SetPoint('BOTTOM', frame.icon, 'BOTTOM', 0, 2)
+        frame.check = Tick(frame, frame.icon, 14, 'TOPRIGHT')
         frame.lines = {}
         for n = 1, 3 do
             local line = Text(frame, n == 1 and 'GameFontHighlight')
@@ -376,6 +483,7 @@ local function BuildSheet(parent)
                 end
                 frame.icon:SetTexture(row.icon)
                 frame.icon:SetDesaturated(not row.owned)
+                frame.check:SetShown(row.achieved == true)
                 frame.level:SetText(row.level or '')
                 frame.lines[1]:SetText(row.name)
                 Color(frame.lines[1], NameColor(row))
@@ -441,6 +549,7 @@ local function BuildTable(parent)
         end
         frame.icon = Icon(frame, 18)
         frame.icon:SetPoint('LEFT', 74, 0)
+        frame.check = Tick(frame, frame.icon, 11, 'BOTTOMRIGHT')
         frame.level = Text(frame, nil, 'RIGHT')
         frame.level:SetPoint('LEFT', 272, 0)
         frame.level:SetWidth(28)
@@ -456,6 +565,7 @@ local function BuildTable(parent)
                 local cells = frame.cells
                 frame.icon:SetTexture(row.icon)
                 frame.icon:SetDesaturated(not row.owned)
+                frame.check:SetShown(row.achieved == true)
                 cells[1]:SetText(row.slot)
                 Color(cells[1], COLORS.gray)
                 cells[2]:SetText(row.name)

@@ -74,7 +74,7 @@ click(o.minimap); check("hiding tells EllesmereUI to close the gap", not b.shown
 
 # The switch for the EllesmereUI look
 CLASS, EUI = [0.67, 0.83, 0.45], [0, 1, 0.6]
-check("without EllesmereUI there is no switch for its look", c.g.BiSmithOptions.matchEllesmereUI is None and c.g.BiSmithOptions.h == 80 + 3 * 32)
+check("without EllesmereUI there is no switch for its look", c.g.BiSmithOptions.matchEllesmereUI is None and c.g.BiSmithOptions.h == 80 + 4 * 32)
 check("it is on by default", o.matchEllesmereUI.shown and e.g.BiSmithDB.matchEllesmereUI is True and e.g.BiSmithReload is None)
 click(o.matchEllesmereUI); q = e.g.BiSmithReload
 check("turning it off keeps the paint and asks for a reload", e.g.BiSmithDB.matchEllesmereUI is False and q.shown and e.g.skinned.Shell == 2, plain(e.g.skinned))

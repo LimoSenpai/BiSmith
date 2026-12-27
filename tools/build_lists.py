@@ -585,6 +585,8 @@ def main():
             f"{s['spec']} {hero or ''}({'/'.join(str(len(lists.get(k, []))) for k in KINDS)})"
             for s in chosen for hero, lists in s["lists"]))
 
+    build_choices.main()
+
     done = sum(k in parsed for k in wanted)
     print(f"{done} of {len(wanted)} specs read, {site.requests} requests")
     if problems:

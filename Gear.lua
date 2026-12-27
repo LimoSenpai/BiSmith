@@ -478,6 +478,140 @@ local function EmbellishmentExtra(item, link, on)
     return extra
 end
 
+-------------------------------------------------------------------------------
+-- Your own pick of an enchant or gem, instead of the one of the list
+-------------------------------------------------------------------------------
+
+-- Kept for each character, spec and slot ("FINGER2" is the second ring), so it
+-- stays when you switch between the lists
+local function Picks(slotKey, make)
+    local choice = ns.Choice()
+    if not choice then
+        return nil
+    end
+    if make then
+        choice.picks = choice.picks or {}
+        choice.picks[slotKey] = choice.picks[slotKey] or {}
+    end
+    return choice.picks and choice.picks[slotKey]
+end
+
+-- The item of the list, with your picks in place of its own
+local function WithPicks(item, slotKey)
+    local picks = Picks(slotKey)
+    if not picks or (not picks.enchant and not picks.gems) then
+        return item
+    end
+    local copy = {}
+    for key, value in pairs(item) do
+        copy[key] = value
+    end
+    if picks.enchant then
+        copy.enchants = { picks.enchant }
+    end
+    if picks.gems then
+        local listed, last = item.gems or {}, #(item.gems or {})
+        for i in pairs(picks.gems) do
+            last = math.max(last, i)
+        end
+        copy.gems = {}
+        for i = 1, last do
+            table.insert(copy.gems, picks.gems[i] or listed[i])
+        end
+    end
+    return copy
+end
+
+-- What you can pick from: every enchant the lists name for this slot, or every gem.
+-- Empty if the item takes none.
+function ns.Options(row, kind)
+    local options, seen = {}, {}
+    if not row.listItem then
+        return options
+    end
+    local slot = row.listItem.slot
+    local function Add(list)
+        for _, option in ipairs(list or {}) do
+            if option.id and not seen[option.id] then
+                seen[option.id] = true
+                table.insert(options, option)
+            end
+        end
+    end
+    if kind == 'gem' then
+        if ns.Sockets(row) > 0 then
+            Add(ns.Choices and ns.Choices.gems)
+        end
+        return options
+    end
+    if slot == 'OFFHAND' and select(6, C_Item.GetItemInfoInstant(row.link)) ~= Enum.ItemClass.Weapon then
+        return options
+    end
+    Add(ns.Choices and ns.Choices.enchants[slot])
+    if #options > 0 then
+        -- What only your class has, such as runes
+        for _, guide in pairs(ns.Lists or {}) do
+            for _, set in ipairs(guide.sets) do
+                for _, listKind in ipairs(ns.KINDS) do
+                    for _, item in ipairs(set[listKind.key]) do
+                        if item.slot == slot then
+                            Add(item.enchants)
+                        end
+                    end
+                end
+            end
+        end
+    end
+    return options
+end
+
+function ns.Sockets(row)
+    if not row.listItem then
+        return 0
+    end
+    return math.max(#(row.listItem.gems or {}), C_Item.GetItemNumSockets(row.link) or 0)
+end
+
+-- Your pick, or nil if it is the list's. "socket" counts from 1, and only gems have it.
+function ns.Picked(row, kind, socket)
+    local picks = Picks(row.slotKey)
+    if not picks then
+        return nil
+    end
+    if kind == 'gem' then
+        return picks.gems and picks.gems[socket]
+    end
+    return picks.enchant
+end
+
+-- option: one of ns.Options, or nil to go back to the list's
+function ns.Pick(row, kind, socket, option)
+    local picks = Picks(row.slotKey, true)
+    if not picks then
+        return
+    end
+    local pick = option and { id = option.id, name = option.name, spell = option.spell }
+    if kind == 'gem' then
+        picks.gems = picks.gems or {}
+        picks.gems[socket] = pick
+        if not next(picks.gems) then
+            picks.gems = nil
+        end
+    else
+        picks.enchant = pick
+    end
+end
+
+-- What the list itself asks for, in words
+function ns.ListPick(row, kind, socket)
+    if kind == 'gem' then
+        local gem = row.listItem.gems and row.listItem.gems[socket]
+        return gem and (C_Item.GetItemInfo(gem.id) or gem.name or ('Gem ' .. gem.id))
+    end
+    local want = row.listItem.enchants and row.listItem.enchants[1]
+    return want and EnchantName(want)
+end
+
 -- Which kind of place an item comes from, and its name.
 local function SetPlace(row, item)
     row.dropID = item.catalystFrom or item.id -- What the boss drops
@@ -506,9 +640,13 @@ function ns.BuildRows()
     local owned = OwnedItems()
     local rows = {}
     for _, slot in ipairs(ns.SLOTS) do
-        for _, item in ipairs(list) do
-            if item.slot == slot.key then
-                local row = { slot = slot.label, item = item, name = item.name }
+        local nth = 0
+        for _, listItem in ipairs(list) do
+            if listItem.slot == slot.key then
+                nth = nth + 1
+                local slotKey = slot.key .. nth
+                local item = WithPicks(listItem, slotKey)
+                local row = { slot = slot.label, item = item, listItem = listItem, slotKey = slotKey, name = item.name }
                 if item.unmatched then
                     row.unmatched, row.icon, row.place = true, UNKNOWN_ICON, 'Item not recognized'
                     row.need = 'get'
@@ -536,6 +674,8 @@ function ns.BuildRows()
                     row.gem = GemExtra(item, link, on)
                     row.embellishment = EmbellishmentExtra(item, link, on)
                     SetPlace(row, item)
+                    -- The right piece, high enough for the list (or for you)
+                    row.achieved = row.owned and not row.tooLow
                 end
                 table.insert(rows, row)
             end

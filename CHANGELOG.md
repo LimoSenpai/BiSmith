@@ -21,6 +21,9 @@ First version, 0.1.0.
 - A minimap button, on by default. Click it to open or close BiSmith, middle-click it for "To get", right-click it for the options, and drag it around the minimap to move it.
 - Items from your list say "BiS for you" in their tooltip, wherever you see them: bags, loot, links, vendors and the Adventure Guide.
 - An alert when an item from your list drops: a message and a sound when you can roll for it, and when you get it.
+- A small tick on the icon shows the slots where you already have your best-in-slot piece.
+- A BiSmith button on the character window: a tab at the bottom right, or a tab at the side. Pick one, or turn it off, in the options.
+- Choose your own enchant or gem for a slot: right-click the item, or use the dropdowns under the slim list. "List's pick" takes you back.
 - A small options window, where you can turn the minimap button, the "BiS for you" line and the drop alerts off, and the EllesmereUI look if you have EllesmereUI. Open it with the cog in the title or `/bismith options`.
 - "Link to this guide" in the list menu shows the address of the Icy Veins guide your list comes from, ready to copy.
 - BiSmith now has a licence (MIT) and a credits file.
