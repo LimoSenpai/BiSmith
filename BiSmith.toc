@@ -1,9 +1,11 @@
 ## Interface: 120107
 ## Title: BiSmith
-## Version: 0.1.0
+## Version: 1.0.0
 ## Notes: Shows your best-in-slot gear, where to get it, and what is still missing on it.
 ## Author: Limo
 ## X-License: MIT
+## X-Curse-Project-ID: 1907463
+## X-Wago-ID: 56nzbp69
 ## Category: LimoUI Suit
 ## Category-enUS: LimoUI Suit
 ## SavedVariables: BiSmithDB

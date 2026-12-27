@@ -2,7 +2,7 @@
 
 World of Warcraft addon for planning best-in-slot gear. Part of the LimoUI Suit.
 
-It shows the best gear for your spec, what you already own, where to get the rest, and which enchants, gems and embellishments are still missing. This is an early version.
+It shows the best gear for your spec, what you already own, where to get the rest, and which enchants, gems and embellishments are still missing.
 
 ## Use
 
