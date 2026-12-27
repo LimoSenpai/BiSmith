@@ -35,6 +35,11 @@ function ns.Accent()
     return C_ClassColor.GetClassColor(class):GetRGB()
 end
 
+-- Whether EllesmereUI's look is on
+function ns.IsSkinned()
+    return S ~= nil
+end
+
 function ns.WithAccent(painter)
     table.insert(painters, painter)
     painter(ns.Accent())

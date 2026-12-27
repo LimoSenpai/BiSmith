@@ -16,7 +16,7 @@ local COSMETIC = {}
 for name in ([[SetFrameLevel SetFrameStrata SetToplevel SetClampedToScreen EnableMouse SetMovable
     RegisterForDrag StartMoving StopMovingOrSizing SetAllPoints SetTexCoord SetHorizTile SetVertTile
     SetGradient SetDesaturated SetJustifyH SetWordWrap SetMultiLine SetAutoFocus SetFocus
-    SetScrollChild SetVerticalScroll SetAtlas Raise SetAlpha SetInsertMode SetTimeVisible SetFadeDuration SetHighlightTexture LockHighlight UnlockHighlight]]):gmatch("%S+") do COSMETIC[name] = true end
+    SetScrollChild SetVerticalScroll SetAtlas Raise SetAlpha SetInsertMode SetTimeVisible SetFadeDuration SetHighlightTexture]]):gmatch("%S+") do COSMETIC[name] = true end
 
 local function newObject(kind, parent)
     local o = { kind = kind, parent = parent, shown = true, scripts = {}, w = 0, h = 0, points = {} }
@@ -44,6 +44,9 @@ function methods:IsVisible() local f = self; while f do if not f.shown then retu
 function methods:SetText(t) self.text = t ~= nil and tostring(t) or nil end
 function methods:GetUnboundedStringWidth() return #(self.text or "") * 7 end
 function methods:SetFontObject(font) self.font = font end
+function methods:LockHighlight() self.locked = true end
+function methods:UnlockHighlight() self.locked = false end
+function methods:SetNormalFontObject(font) self.normalFont = font end
 function methods:GetText() return self.text end
 function methods:SetTitle(t) self.title = t end
 function methods:SetTextColor(r, g, b) assert(r and g and b); self.color = { r, g, b } end

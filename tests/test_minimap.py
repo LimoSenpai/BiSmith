@@ -88,11 +88,11 @@ for view in ("slim", "sheet", "table"):
     s = Client(OFF % view, ellesmere=True)
     s.g.skin(); win = s.open()
     line = lambda tab: plain(tab.line.color)[:3]
-    check(f"off: the {view} view opens in the standard look", len(s.g.skinned) == 0 and line(win.tabs.gear) == CLASS, plain(s.g.skinned))
+    check(f"off: the {view} view opens in the standard look", len(s.g.skinned) == 0 and line(win.tabs.gear) == CLASS and win.tabs.gear.locked and not win.tabs.gear.line.shown, plain(s.g.skinned))
     click(win.tabs.get); get = win.pages.get
     for key in ("dungeons", "raids", "other"):
         click(get.tabs[key])
-        check(f"off: To get, {key}, in the {view} view", get.tabs[key].line.shown and line(get.tabs[key]) == CLASS and all(x.font != "EUI" for l in get.lines.values() for x in (l.what, l.where)))
+        check(f"off: To get, {key}, in the {view} view", get.tabs[key].locked and not get.tabs[key].line.shown and line(get.tabs[key]) == CLASS and all(x.font != "EUI" for l in get.lines.values() for x in (l.what, l.where)))
     shown = next(l for l in get.lines.values() if l.shown and l.row); shown.Fire(shown, "OnEnter")
     check(f"off: its item tooltip still works in the {view} view", s.g.GameTooltip.shown and s.g.GameTooltip.link is not None)
 click(win["import"]); click(win.options); o = s.g.BiSmithOptions

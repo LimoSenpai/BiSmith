@@ -48,7 +48,9 @@ local function Button(parent, label, width, onClick)
     return ns.Style('buttons', button)
 end
 
--- A button with a line in the accent color under it, for the open tab
+-- A button for a tab. SetChosen shows that it is the open one: in the game's standard look
+-- it stays lit like under the mouse and its text is white, with the EllesmereUI look it
+-- gets a line in the accent color under it.
 local function Tab(parent, label, width, height, onClick)
     local button = Button(parent, label, width, onClick)
     button:SetHeight(height)
@@ -58,8 +60,32 @@ local function Tab(parent, label, width, height, onClick)
     button.line:SetPoint('BOTTOMLEFT', 1, 0)
     button.line:SetPoint('BOTTOMRIGHT', -1, 0)
     button.line:SetHeight(2)
+
+    local lit = false
+    local function paint()
+        local skinned = ns.IsSkinned()
+        button.line:SetShown(button.chosen and skinned)
+        local light = button.chosen and not skinned
+        -- With EllesmereUI nothing is touched, unless we lit it before its look arrived
+        if skinned and not lit then
+            return
+        end
+        lit = light
+        button:SetNormalFontObject(light and 'GameFontHighlight' or 'GameFontNormal')
+        if light then
+            button:LockHighlight()
+        else
+            button:UnlockHighlight()
+        end
+    end
+    function button:SetChosen(chosen)
+        self.chosen = chosen
+        paint()
+    end
+    button.chosen = false
     ns.WithAccent(function(r, g, b)
         button.line:SetColorTexture(r, g, b)
+        paint()
     end)
     return button
 end
@@ -656,7 +682,7 @@ local function BuildToGet(parent)
         for _, info in ipairs(PAGES) do
             local button = view.tabs[info.key]
             button:SetText(('%s (%d)'):format(info.label, items[info.key] or 0))
-            button.line:SetShown(info == open)
+            button:SetChosen(info == open)
         end
         return open
     end
@@ -949,7 +975,7 @@ local function Build()
     window.options:SetScript('OnClick', ns.ToggleOptions)
     Tooltip(window.options, 'Options')
 
-    -- Tabs, with a line in the accent color under the open one
+    -- Tabs, the open one marked
     window.tabs = {}
     for i, info in ipairs({ { key = 'gear', label = 'Gear', width = 64 }, { key = 'get', label = 'To get', width = 90 } }) do
         local button = Tab(window, info.label, info.width, 24, function()
@@ -1003,7 +1029,7 @@ function ns.Refresh()
         end
     end
     for key, button in pairs(window.tabs) do
-        button.line:SetShown(key == tab)
+        button:SetChosen(key == tab)
     end
     window.tabs.get:SetText(('To get (%d)'):format(missing))
     window.list:SetWidth(view.key == 'slim' and 120 or 170)
