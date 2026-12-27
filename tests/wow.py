@@ -16,7 +16,7 @@ local COSMETIC = {}
 for name in ([[SetFrameLevel SetFrameStrata SetToplevel SetClampedToScreen EnableMouse SetMovable
     RegisterForDrag StartMoving StopMovingOrSizing SetAllPoints SetTexCoord SetHorizTile SetVertTile
     SetGradient SetDesaturated SetJustifyH SetWordWrap SetMultiLine SetAutoFocus SetFocus
-    SetScrollChild SetVerticalScroll SetAtlas Raise SetAlpha SetInsertMode SetTimeVisible SetFadeDuration SetHighlightTexture LockHighlight UnlockHighlight]]):gmatch("%S+") do COSMETIC[name] = true end
+    SetScrollChild SetVerticalScroll SetAtlas Raise SetAlpha SetInsertMode SetTimeVisible SetFadeDuration SetHighlightTexture]]):gmatch("%S+") do COSMETIC[name] = true end
 
 local function newObject(kind, parent)
     local o = { kind = kind, parent = parent, shown = true, scripts = {}, w = 0, h = 0, points = {} }
@@ -44,6 +44,9 @@ function methods:IsVisible() local f = self; while f do if not f.shown then retu
 function methods:SetText(t) self.text = t ~= nil and tostring(t) or nil end
 function methods:GetUnboundedStringWidth() return #(self.text or "") * 7 end
 function methods:SetFontObject(font) self.font = font end
+function methods:LockHighlight() self.locked = true end
+function methods:UnlockHighlight() self.locked = false end
+function methods:SetNormalFontObject(font) self.normalFont = font end
 function methods:GetText() return self.text end
 function methods:SetTitle(t) self.title = t end
 function methods:SetTextColor(r, g, b) assert(r and g and b); self.color = { r, g, b } end
@@ -75,6 +78,9 @@ end
 function templates.ScrollFrameTemplate(f) f.ScrollBar = newObject("Frame", f) end
 function templates.InsetFrameTemplate(f) f.Bg, f.NineSlice = newObject("Texture", f), newObject("Frame", f) end
 function templates.UIPanelButtonTemplate() end
+function templates.PanelTabButtonTemplate() end
+function PanelTemplates_TabResize(tab) tab.w, tab.h = 80, 32 end
+function PanelTemplates_DeselectTab() end
 function CreateFrame(kind, name, parent, template)
     local f = newObject(kind, parent)
     if name then _G[name] = f end
@@ -192,11 +198,18 @@ function StaticPopup_Show(which, _, _, data) popup = { which = which, data = dat
 -- Menus: remembers the entries, so that a test can pick one
 MenuResponse = { CloseAll = 2 }
 MenuUtil = { CreateContextMenu = function(owner, build)
-    menu = { titles = {}, radios = {}, buttons = {} }
-    build(owner, { CreateTitle = function(_, t) table.insert(menu.titles, t) end, CreateDivider = function() end,
-        CreateCheckbox = function(_, label, isOn, pick) menu.checkbox = { label = label, isOn = isOn, pick = pick } end,
-        CreateButton = function(_, label, pick) menu.buttons[label] = pick end,
-        CreateRadio = function(_, label, isOn, pick) table.insert(menu.radios, { label = label, isOn = isOn, pick = pick }) end })
+    menu = { titles = {}, radios = {}, buttons = {}, subs = {} }
+    local function Level(into)
+        return { CreateTitle = function(_, t) table.insert(menu.titles, t) end, CreateDivider = function() end,
+            CreateCheckbox = function(_, label, isOn, pick) menu.checkbox = { label = label, isOn = isOn, pick = pick } end,
+            CreateButton = function(_, label, pick)
+                if pick then menu.buttons[label] = pick return end
+                into.subs[label] = { radios = {}, subs = {} }
+                return Level(into.subs[label])
+            end,
+            CreateRadio = function(_, label, isOn, pick) table.insert(into.radios, { label = label, isOn = isOn, pick = pick }) end }
+    end
+    build(owner, Level(menu))
 end }
 
 -- Encounter Journal: tiers -> instances -> loot. "calls" counts the reading.
@@ -256,7 +269,7 @@ function globalNames() local t = {}; for k in pairs(_G) do t[k] = true end; retu
 ELLESMERE = r'''
 skinned = {}
 local S = setmetatable({}, { __index = function(_, k) error("EUI has no " .. k) end })
-for _, k in ipairs({ "Shell", "Panel", "Inset", "FadeNineSlice", "Button", "StateButtonLabel", "ScrollBar", "CloseButton", "Font", "White" }) do
+for _, k in ipairs({ "Shell", "Panel", "Inset", "FadeNineSlice", "Button", "StateButtonLabel", "ScrollBar", "CloseButton", "Font", "White", "Tab", "SetTabSelection" }) do
     S[k] = function(frame) assert(frame, k); skinned[k] = (skinned[k] or 0) + 1 end
 end
 S.Font = function(text) assert(text.kind == "FontString"); text.font = "EUI"; skinned.Font = (skinned.Font or 0) + 1 end

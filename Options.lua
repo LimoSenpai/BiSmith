@@ -81,9 +81,54 @@ local function AskReload()
     question:Raise()
 end
 
+local PLACES = {
+    { key = 'tab', label = 'Bottom tab' },
+    { key = 'side', label = 'Side tab' },
+    { key = 'off', label = 'Off' },
+}
+
+local function PlaceLabel()
+    for _, place in ipairs(PLACES) do
+        if place.key == ns.db.characterButton then
+            return place.label
+        end
+    end
+    return PLACES[1].label
+end
+
+-- A row with a button that opens the list of places
+local function PlaceRow(pane, index)
+    local row = CreateFrame('Frame', nil, pane)
+    row:SetPoint('TOPLEFT', 1, -18 - (index - 1) * ROW_HEIGHT)
+    row:SetPoint('RIGHT', -1, 0)
+    row:SetHeight(ROW_HEIGHT)
+    row:EnableMouse(true)
+    local name = UI.Text(row)
+    name:SetPoint('LEFT', 10, 0)
+    name:SetText('Button on the character window')
+    UI.Tooltip(row, 'Button on the character window', 'Where the button that opens BiSmith sits.')
+    local button
+    button = UI.Button(row, PlaceLabel(), 100, function(self)
+        MenuUtil.CreateContextMenu(self, function(_, menu)
+            for _, place in ipairs(PLACES) do
+                menu:CreateRadio(place.label, function()
+                    return ns.db.characterButton == place.key
+                end, function()
+                    ns.db.characterButton = place.key
+                    button:SetText(place.label)
+                    ns.UpdateCharacterButton()
+                    return MenuResponse.CloseAll
+                end)
+            end
+        end)
+    end)
+    button:SetPoint('RIGHT', -10, 0)
+    return button
+end
+
 local function Build()
     options = UI.Window('BiSmithOptions', 'BiSmith options', 'DIALOG')
-    options:SetSize(340, 80 + (ns.hasEllesmereUI and 4 or 3) * ROW_HEIGHT)
+    options:SetSize(340, 80 + (ns.hasEllesmereUI and 5 or 4) * ROW_HEIGHT)
     options:SetPoint('CENTER')
     local pane = UI.Pane(options)
     pane:SetPoint('TOPLEFT', 8, -34)
@@ -112,11 +157,12 @@ local function Build()
             ns.db.dropAlerts = on
             ns.UpdateDropAlerts()
         end)
+    options.characterButton = PlaceRow(pane, 4)
     if not ns.hasEllesmereUI then
         return
     end
 
-    options.matchEllesmereUI = Row(pane, 4, 'Match EllesmereUI',
+    options.matchEllesmereUI = Row(pane, 5, 'Match EllesmereUI',
         "Turn this off for the game's standard look. EllesmereUI has a switch for BiSmith too, and both have to be on. Needs a reload.",
         function()
             return ns.db.matchEllesmereUI

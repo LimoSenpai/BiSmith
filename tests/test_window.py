@@ -79,7 +79,7 @@ low.Fire(low, "OnMouseUp", "RightButton"); c2.g.menu.checkbox.pick()
 check("the tick can be taken away", low.low.shown and w2["count"].text == "0 of 15 done")
 c2.g.menu = None
 other = w2.pages.slim.rows[1]; other.Fire(other, "OnMouseUp", "RightButton")
-check("items you don't own have no such menu", c2.g.menu is None)
+check("items you don't own have nothing to tick off", c2.g.menu.checkbox is None)
 
 # Menu
 click(w.list)
@@ -91,10 +91,14 @@ g.menu.radios[3].pick()
 check("picking a list shows it", "Mythic+" in w.list.text and w.pages.table.rows[2].cells[2].text == "Graft of the Domanaar", w.pages.table.rows[2].cells[2].text)
 
 click(w.tabs.get)
+check("without EUI the open tab stays lit with white text, and no line", w.tabs.get.locked and w.tabs.get.normalFont == "GameFontHighlight"
+      and not w.tabs.get.line.shown and not w.tabs.gear.locked and w.tabs.gear.normalFont == "GameFontNormal")
 get = w.pages.get
 shown = lambda: [l for l in get.lines.values() if l.shown]
 labels = lambda: [get.tabs[k].text for k in ("dungeons", "raids", "other")]
-opened = lambda: [k for k, t in get.tabs.items() if t.line.shown]
+lit = lambda t: bool(t.locked) and t.normalFont == "GameFontHighlight" and not t.line.shown
+unlit = lambda t: not t.locked and t.normalFont == "GameFontNormal" and not t.line.shown
+opened = lambda: [k for k, t in get.tabs.items() if lit(t)]
 check("To get opens on the dungeons if there are any, with the best one first", opened() == ["dungeons"]
       and (shown()[0].what.text, shown()[0].where.text) == ("Murder Row", "Run next, 5 items"), (opened(), shown()[0].what.text))
 check("in the accent color, unlike the next one", plain(shown()[0].where.color) == [0.67, 0.83, 0.45]
@@ -222,6 +226,7 @@ check("EUI is only used through RegisterSkin", e.g.skinName == "BiSmith" and len
 e.g.skin()
 check("EUI paints the open window", e.g.skinned.Shell == 1 and e.g.skinned.Button >= 4 and e.g.skinned.ScrollBar == 1, plain(e.g.skinned))
 line = win.tabs.gear.line
+check("with EUI the open tab has its line and isn't lit", line.shown and not win.tabs.gear.locked and win.tabs.gear.normalFont == "GameFontNormal")
 check("the accent is EUI's", plain(line.color)[:3] == [0, 1, 0.6], plain(line.color))
 e.g.accent = e.lua.table(0.5, 0.5, 1); e.g.looksChanged()
 check("and follows it live", plain(line.color)[:3] == [0.5, 0.5, 1])

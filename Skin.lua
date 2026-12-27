@@ -23,7 +23,7 @@ local offered = nil -- EUI's functions, once it hands them to us
 local S = nil -- The same, once we use them
 local wanted = nil -- The option, as it was when the settings were loaded
 local painters = {} -- Run now, and again when the accent changes
-local parts = { text = {}, buttons = {}, panes = {}, windows = {}, scrollBars = {}, boxes = {} }
+local parts = { text = {}, buttons = {}, panes = {}, windows = {}, scrollBars = {}, boxes = {}, tabs = {}, sideTabs = {} }
 local paint = {}
 
 function ns.Accent()
@@ -33,6 +33,11 @@ function ns.Accent()
     -- Only the class name: UnitClass also returns a number, and GetClassColor fails on it
     local _, class = UnitClass('player')
     return C_ClassColor.GetClassColor(class):GetRGB()
+end
+
+-- Whether EllesmereUI's look is on
+function ns.IsSkinned()
+    return S ~= nil
 end
 
 function ns.WithAccent(painter)
@@ -141,6 +146,19 @@ end
 
 function paint.boxes(box)
     S.Panel(box, { inset = true })
+end
+
+function paint.tabs(tab)
+    S.Tab(tab)
+    -- Ours never is the open tab of the character window
+    if S.SetTabSelection then
+        S.SetTabSelection(tab, false)
+    end
+end
+
+function paint.sideTabs(button)
+    button.art:SetAlpha(0) -- The game's tab shape
+    S.Panel(button)
 end
 
 -- The window hands its parts over with this, before or after EUI is ready.

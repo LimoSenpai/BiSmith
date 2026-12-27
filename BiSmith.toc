@@ -25,6 +25,7 @@ Data/Shaman.lua
 Data/Warlock.lua
 Data/Warrior.lua
 
+Data/Extras.lua
 Gear.lua
 SimC.lua
 Journal.lua
@@ -34,4 +35,5 @@ Window.lua
 Alerts.lua
 Options.lua
 Minimap.lua
+CharacterButton.lua
 Core.lua

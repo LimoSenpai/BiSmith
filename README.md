@@ -17,6 +17,12 @@ It shows the best gear for your spec, what you already own, where to get the res
 - **Import** takes a pasted SimulationCraft gear list. Items it does not know are marked, not guessed.
 - Item tooltips everywhere say **BiS for you** if the item is on your list, and an alert tells you when one drops for you or can be rolled for. Both can be turned off in the options.
 
+A small tick on an icon means your best-in-slot piece is in that slot.
+
+To ask for another enchant or gem than the list does, right-click the item, or use the dropdowns under the slim list. You can choose any enchant or gem the guides name, and keep the enchant that is on your item now. **List's pick** takes you back.
+
+A **BiSmith** button on the character window opens it too: a tab at the bottom right, or a tab at the side. Choose in the options.
+
 An item you own below the item level of the list is not done yet: it has a yellow arrow in the slim list, and all views say "Owned, too low" with both levels. **To get** puts it under **Upgrade** if yours can still reach the level. Right-click it and tick **Good enough for me** if you don't want a better one. That is saved for each character.
 
 In the slim list a filled dot means done, yellow means missing on gear you own, hollow gray means you don't have the item yet, and a hollow dot in your class color means something else is on it.
