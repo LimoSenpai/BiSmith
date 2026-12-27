@@ -15,11 +15,11 @@ First version, 0.1.0.
 - See missing enchants and empty sockets on everything you wear, also on gear that is not on the list. Only slots that take an enchant this season count, and only at the highest level.
 - Import a SimulationCraft gear list.
 - Item level counts: an item you own below the level of the list says "Owned, too low" with both levels, and stays in "To get". If yours can still reach that level it is under "Upgrade", otherwise under the place where a better one drops. If you can't or won't get a better one, right-click the item and tick "Good enough for me".
-- Matches EllesmereUI if you use it.
+- Matches EllesmereUI if you use it. Prefer the game's standard look? Turn off "Match EllesmereUI" in the options.
 - Item tooltips stay in one place beside the window, always with the "Equipped" comparison. Where they go depends on the free space on your screen, so they cover the list only when there is no other room.
 - Click an item to see the boss that drops it in the game's Adventure Guide, on the highest difficulty. This works in every view and in "To get". In the slim list the first click shows the details, as before, and the second opens the guide. Not possible during combat.
 - A minimap button, on by default. Click it to open or close BiSmith, middle-click it for "To get", right-click it for the options, and drag it around the minimap to move it.
 - Items from your list say "BiS for you" in their tooltip, wherever you see them: bags, loot, links, vendors and the Adventure Guide.
 - An alert when an item from your list drops: a message and a sound when you can roll for it, and when you get it.
-- A small options window, where you can turn the minimap button, the "BiS for you" line and the drop alerts off. Open it with the cog in the title or `/bismith options`.
+- A small options window, where you can turn the minimap button, the "BiS for you" line and the drop alerts off, and the EllesmereUI look if you have EllesmereUI. Open it with the cog in the title or `/bismith options`.
 - For the developer: `python tools/build_lists.py --all` rebuilds the lists in `Data/`. Players never need it.
