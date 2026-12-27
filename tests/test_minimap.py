@@ -107,4 +107,13 @@ s = Client(NOW + OFF % "slim", ellesmere=True); s.open(); check("and then the sw
 s = Client(ellesmere=True); s.open(); click(s.ns.window.options); o = s.g.BiSmithOptions
 row = o.matchEllesmereUI.parent; row.Fire(row, "OnEnter")
 check("turned off in EllesmereUI itself: standard look, and the tooltip names that switch", len(s.g.skinned) == 0 and plain(o.minimap.track.color)[:3] == CLASS and "EllesmereUI has a switch for BiSmith too" in s.g.GameTooltip.lines[1])
+# A dark knob on very light class colors only
+for name, rgb, shade in (("PRIEST", (1, 1, 1), 0.15), ("ROGUE", (1, 0.96, 0.41), 0.15), ("HUNTER", (0.67, 0.83, 0.45), 1)):
+    k = Client()
+    k.do(f"""class = "{name}" C_ClassColor.GetClassColor = function() return CreateColor({rgb[0]}, {rgb[1]}, {rgb[2]}) end""")
+    k.ns.ToggleOptions()
+    switch = k.g.BiSmithOptions.minimap
+    on = plain(switch.knob.color)[:3]
+    switch.Fire(switch, "OnClick")
+    check(f"{name}: the knob when on and off", (on, plain(switch.knob.color)[:3]) == ([shade] * 3, [1] * 3), (on, plain(switch.knob.color)))
 finish()
