@@ -25,8 +25,15 @@ In the slim list a filled dot means done, yellow means missing on gear you own, 
 
 The ready-made lists are the picks of the gear guides on [Icy Veins](https://www.icy-veins.com).
 
+In the game, open the list menu and click **Link to this guide** to copy the address of the guide your list comes from.
+
+## Licence
+
+MIT, see [LICENSE](LICENSE). The picks from Icy Veins are used with their permission and are not part of that licence, see [CREDITS.txt](CREDITS.txt).
+
 ## For the developer
 
 - `python tools/build_lists.py --all --refresh` reads the guides again and writes `Data/`.
 - `python tests/test_gear.py`, and the other tests in `tests/`, run the addon in a simulated WoW (`pip install lupa`).
 - `python tools/make_media.py` draws the images (`pip install pillow`).
+- `git archive --format=zip --prefix=BiSmith/ -o BiSmith.zip HEAD` makes the file for players from the last commit. `.gitattributes` says what it leaves out, and `python tests/test_package.py` checks it. Nothing is uploaded by itself.

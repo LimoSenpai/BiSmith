@@ -186,12 +186,16 @@ function GetInventoryItemLink(_, slot) return equipped[slot] end
 C_Container = { GetContainerNumSlots = function(b) return b == 0 and #bags or 0 end,
     GetContainerItemLink = function(_, s) return bags[s] end }
 
+StaticPopupDialogs, CLOSE = {}, "Close"
+function StaticPopup_Show(which, _, _, data) popup = { which = which, data = data } end
+
 -- Menus: remembers the entries, so that a test can pick one
 MenuResponse = { CloseAll = 2 }
 MenuUtil = { CreateContextMenu = function(owner, build)
-    menu = { titles = {}, radios = {} }
+    menu = { titles = {}, radios = {}, buttons = {} }
     build(owner, { CreateTitle = function(_, t) table.insert(menu.titles, t) end, CreateDivider = function() end,
         CreateCheckbox = function(_, label, isOn, pick) menu.checkbox = { label = label, isOn = isOn, pick = pick } end,
+        CreateButton = function(_, label, pick) menu.buttons[label] = pick end,
         CreateRadio = function(_, label, isOn, pick) table.insert(menu.radios, { label = label, isOn = isOn, pick = pick }) end })
 end }
 

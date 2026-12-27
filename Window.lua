@@ -718,6 +718,26 @@ local function OpenImporter()
     importer.edit:SetFocus()
 end
 
+-- The game can't open web pages, so the address is shown ready to copy
+StaticPopupDialogs.BISMITH_GUIDE_LINK = {
+    text = 'The guide on Icy Veins. Press Ctrl+C to copy the link.',
+    button1 = CLOSE,
+    hasEditBox = true,
+    editBoxWidth = 350,
+    OnShow = function(self, url)
+        local edit = self:GetEditBox()
+        edit:SetText(url)
+        edit:SetFocus()
+        edit:HighlightText()
+    end,
+    EditBoxOnEscapePressed = function(edit)
+        edit:GetParent():Hide()
+    end,
+    timeout = 0,
+    whileDead = true,
+    hideOnEscape = true,
+}
+
 local function OpenListMenu(button)
     local choice, guide = ns.Choice(), ns.Lists and ns.Lists[ns.SpecID() or 0]
     MenuUtil.CreateContextMenu(button, function(_, menu)
@@ -745,6 +765,9 @@ local function OpenListMenu(button)
         if guide then
             menu:CreateDivider()
             menu:CreateTitle(('Lists by Icy Veins, %s, patch %s'):format(guide.gear.date or '?', guide.gear.patch or '?'))
+            menu:CreateButton('Link to this guide', function()
+                StaticPopup_Show('BISMITH_GUIDE_LINK', nil, nil, guide.gear.url)
+            end)
         end
     end)
 end

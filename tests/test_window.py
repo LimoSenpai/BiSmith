@@ -85,6 +85,8 @@ check("items you don't own have no such menu", c2.g.menu is None)
 click(w.list)
 check("the menu has the three lists", [r["label"] for r in plain(g.menu.radios)] == ["Overall", "Raid", "Mythic+"])
 check("the menu credits Icy Veins", any("Icy Veins" in t for t in g.menu.titles.values()))
+g.menu.buttons["Link to this guide"]()
+check("the menu shows the address of the guide", g.popup.data.startswith("https://www.icy-veins.com/wow/") and g.popup.which in g.StaticPopupDialogs, g.popup.data)
 g.menu.radios[3].pick()
 check("picking a list shows it", "Mythic+" in w.list.text and w.pages.table.rows[2].cells[2].text == "Graft of the Domanaar", w.pages.table.rows[2].cells[2].text)
 
