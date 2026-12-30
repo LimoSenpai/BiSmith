@@ -1,4 +1,5 @@
--- The options, in a small window of their own.
+-- The options. With LimoUI they are a page in its window, without it a small
+-- window of their own.
 local _, ns = ...
 
 local UI = ns.UI
@@ -96,6 +97,101 @@ local PLACES = {
     { key = 'off', label = 'Off' },
 }
 
+local function SetPlace(key)
+    ns.db.characterButton = key
+    ns.UpdateCharacterButton()
+end
+
+local PLACE_NAME = 'Button on the character window'
+local PLACE_TEXT = 'Where the button that opens BiSmith sits.'
+
+-- The switches, for both places they are shown in
+local MINIMAP = {
+    name = 'Show a minimap button',
+    tooltip = 'A button at the edge of the minimap that opens BiSmith. Drag it to move it.',
+    get = function()
+        return ns.db.minimap.shown
+    end,
+    set = function(on)
+        ns.db.minimap.shown = on
+        ns.UpdateMinimapButton()
+    end,
+}
+local TOOLTIP_LINE = {
+    name = 'Show "BiS for you" in tooltips',
+    tooltip = 'Marks items from your list wherever you see them: bags, loot, links, vendors and the Adventure Guide.',
+    get = function()
+        return ns.db.tooltipLine
+    end,
+    set = function(on)
+        ns.db.tooltipLine = on
+    end,
+}
+local DROP_ALERTS = {
+    name = 'Alert me when a BiS item drops',
+    tooltip = 'A message and a sound when you can roll for an item from your list, or when you get one.',
+    get = function()
+        return ns.db.dropAlerts
+    end,
+    set = function(on)
+        ns.db.dropAlerts = on
+        ns.UpdateDropAlerts()
+    end,
+}
+local VAULT_MARKS = {
+    name = 'Mark BiS items in the Great Vault',
+    tooltip = 'A "BiS" mark on the rewards that are on your list, or a tick if you have a copy that is as good.',
+    get = function()
+        return ns.db.vaultMarks
+    end,
+    set = function(on)
+        ns.db.vaultMarks = on
+        ns.UpdateVaultMarks()
+    end,
+}
+local MATCH = {
+    name = 'Match EllesmereUI',
+    tooltip = "Turn this off for the game's standard look. EllesmereUI has a switch for BiSmith too, and both have to be on. Needs a reload.",
+    get = function()
+        return ns.db.matchEllesmereUI
+    end,
+    set = function(on)
+        ns.db.matchEllesmereUI = on
+    end,
+}
+
+local function PageSwitch(option, reload)
+    return { type = 'switch', name = option.name, tooltip = option.tooltip, get = option.get, set = option.set, reload = reload }
+end
+
+local choices = {}
+for _, place in ipairs(PLACES) do
+    table.insert(choices, { place.key, place.label })
+end
+
+local page = {
+    PageSwitch(MINIMAP),
+    PageSwitch(TOOLTIP_LINE),
+    PageSwitch(DROP_ALERTS),
+    PageSwitch(VAULT_MARKS),
+    { type = 'choice', name = PLACE_NAME, tooltip = PLACE_TEXT, choices = choices, set = SetPlace,
+        get = function()
+            return ns.db.characterButton
+        end },
+}
+if ns.hasEllesmereUI then
+    table.insert(page, PageSwitch(MATCH, true)) -- LimoUI then offers the reload
+end
+
+-- LimoUI reads this when it opens the page. It needs nothing from LimoUI itself.
+LimoUIPages = LimoUIPages or {}
+LimoUIPages.BiSmith = {
+    open = function()
+        ns.Toggle()
+    end,
+    groups = { { title = 'Options', options = page } },
+}
+
 local function PlaceLabel()
     for _, place in ipairs(PLACES) do
         if place.key == ns.db.characterButton then
@@ -114,8 +210,8 @@ local function PlaceRow(pane, index)
     row:EnableMouse(true)
     local name = UI.Text(row)
     name:SetPoint('LEFT', 10, 0)
-    name:SetText('Button on the character window')
-    UI.Tooltip(row, 'Button on the character window', 'Where the button that opens BiSmith sits.')
+    name:SetText(PLACE_NAME)
+    UI.Tooltip(row, PLACE_NAME, PLACE_TEXT)
     local button
     button = UI.Button(row, PlaceLabel(), 100, function(self)
         MenuUtil.CreateContextMenu(self, function(_, menu)
@@ -123,9 +219,8 @@ local function PlaceRow(pane, index)
                 menu:CreateRadio(place.label, function()
                     return ns.db.characterButton == place.key
                 end, function()
-                    ns.db.characterButton = place.key
+                    SetPlace(place.key)
                     button:SetText(place.label)
-                    ns.UpdateCharacterButton()
                     return MenuResponse.CloseAll
                 end)
             end
@@ -143,53 +238,27 @@ local function Build()
     pane:SetPoint('TOPLEFT', 8, -34)
     pane:SetPoint('BOTTOMRIGHT', -8, 10)
 
-    options.minimap = Row(pane, 1, 'Show a minimap button',
-        'A button at the edge of the minimap that opens BiSmith. Drag it to move it.',
-        function()
-            return ns.db.minimap.shown
-        end, function(on)
-            ns.db.minimap.shown = on
-            ns.UpdateMinimapButton()
-        end)
-    options.tooltipLine = Row(pane, 2, 'Show "BiS for you" in tooltips',
-        'Marks items from your list wherever you see them: bags, loot, links, vendors and the Adventure Guide.',
-        function()
-            return ns.db.tooltipLine
-        end, function(on)
-            ns.db.tooltipLine = on
-        end)
-    options.dropAlerts = Row(pane, 3, 'Alert me when a BiS item drops',
-        'A message and a sound when you can roll for an item from your list, or when you get one.',
-        function()
-            return ns.db.dropAlerts
-        end, function(on)
-            ns.db.dropAlerts = on
-            ns.UpdateDropAlerts()
-        end)
-    options.vaultMarks = Row(pane, 4, 'Mark BiS items in the Great Vault',
-        'A "BiS" mark on the rewards that are on your list, or a tick if you have a copy that is as good.',
-        function()
-            return ns.db.vaultMarks
-        end, function(on)
-            ns.db.vaultMarks = on
-            ns.UpdateVaultMarks()
-        end)
-    options.characterButton = PlaceRow(pane, 5)
-    if not ns.hasEllesmereUI then
-        return
+    local function Option(index, option, SetOn)
+        return Row(pane, index, option.name, option.tooltip, option.get, SetOn or option.set)
     end
-
-    options.matchEllesmereUI = Row(pane, 6, 'Match EllesmereUI',
-        "Turn this off for the game's standard look. EllesmereUI has a switch for BiSmith too, and both have to be on. Needs a reload.",
-        function()
-            return ns.db.matchEllesmereUI
-        end, function(on)
-            ns.db.matchEllesmereUI = on
+    options.minimap = Option(1, MINIMAP)
+    options.tooltipLine = Option(2, TOOLTIP_LINE)
+    options.dropAlerts = Option(3, DROP_ALERTS)
+    options.vaultMarks = Option(4, VAULT_MARKS)
+    options.characterButton = PlaceRow(pane, 5)
+    if ns.hasEllesmereUI then
+        options.matchEllesmereUI = Option(6, MATCH, function(on)
+            MATCH.set(on)
             AskReload()
         end)
+    end
 end
 
 function ns.ToggleOptions()
+    if LimoUI_TogglePage then
+        LimoUI_TogglePage('BiSmith')
+        return
+    end
     if options then
         options:SetShown(not options:IsShown())
     else
