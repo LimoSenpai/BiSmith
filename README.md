@@ -24,7 +24,7 @@ A small tick on an icon means your best-in-slot piece is in that slot.
 
 To ask for another enchant or gem than the list does, right-click the item, or use the dropdowns under the slim list. You can choose any enchant or gem the guides name, and keep the enchant that is on your item now. **List's pick** takes you back.
 
-If you own 4 pieces of the tier set but wear fewer, a banner and a sound tell you when you come into a city or inn, take a piece off there, enter a dungeon or raid, or get a ready check. Close it with its button, a right click or Escape. `/bismith 4set` checks right away, and the options turn it off.
+BiSmith can warn you about your tier set; turn it on in the options. Then, if you own 4 pieces of the tier set but wear fewer, a banner and a sound tell you when you come into a city or inn, take a piece off there, enter a dungeon or raid, or get a ready check. Close it with its button, a right click or Escape. `/bismith 4set` checks right away, even while the warning is off.
 
 A **BiSmith** button on the character window opens it too: a tab at the bottom right, or a tab at the side. Choose in the options.
 

@@ -29,7 +29,7 @@ def ready(c):
     c.g.fire("READY_CHECK")
 
 
-c = client()
+c = client("BiSmithDB = { setWarningOn = true }")
 g = c.g
 gear(c, [1, 3], [5, 10]); ready(c)
 check("a ready check with two pieces in the bags warns", shown(c) and plain(g.sounds) == [8959], plain(g.sounds))
@@ -89,11 +89,14 @@ check("a piece with the same set number counts", not shown(c))
 gear(c, [1, 3], [5, 10])
 g.SlashCmdList.BISMITH("options"); o = g.BiSmithOptions
 o.setWarning.Fire(o.setWarning, "OnClick"); ready(c)
-check("it can be turned off", g.BiSmithDB.setWarning is False and not shown(c))
+check("it can be turned off", g.BiSmithDB.setWarningOn is False and not shown(c))
 g.SlashCmdList.BISMITH("4set")
 check("/bismith 4set still checks", shown(c))
 
-off = client("BiSmithDB = { setWarning = false }")
+off = client("BiSmithDB = { setWarningOn = false }")
 gear(off, [1, 3], [5, 10]); ready(off)
 check("off stays off after a reload", not shown(off))
+fresh = client()
+gear(fresh, [1, 3], [5, 10]); ready(fresh)
+check("it is off until you turn it on", fresh.g.BiSmithDB.setWarningOn is False and not shown(fresh))
 finish()

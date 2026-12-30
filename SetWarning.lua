@@ -233,7 +233,7 @@ local function After(seconds, what)
     waiting[what] = true
     C_Timer.After(seconds, function()
         waiting[what] = nil
-        if ns.db.setWarning then
+        if ns.db.setWarningOn then
             what()
         end
     end)
@@ -291,13 +291,13 @@ end)
 function ns.UpdateSetWarning()
     for _, event in ipairs({ 'PLAYER_ENTERING_WORLD', 'PLAYER_UPDATE_RESTING', 'READY_CHECK', 'PLAYER_REGEN_DISABLED',
         'PLAYER_EQUIPMENT_CHANGED' }) do
-        if ns.db.setWarning then
+        if ns.db.setWarningOn then
             events:RegisterEvent(event)
         else
             events:UnregisterEvent(event)
         end
     end
-    if not ns.db.setWarning then
+    if not ns.db.setWarningOn then
         Hide()
     else
         for id in pairs(Known()) do

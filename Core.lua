@@ -54,8 +54,8 @@ events:SetScript('OnEvent', function(self, event, name)
         if ns.db.matchEllesmereUI == nil then
             ns.db.matchEllesmereUI = true
         end
-        if ns.db.setWarning == nil then
-            ns.db.setWarning = true
+        if ns.db.setWarningOn == nil then
+            ns.db.setWarningOn = false
         end
         ns.LoadLook()
         for _, other in ipairs(EVENTS) do

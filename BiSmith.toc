@@ -1,6 +1,6 @@
 ## Interface: 120107
 ## Title: BiSmith
-## Version: 1.1.1
+## Version: 1.1.2
 ## Notes: Shows your best-in-slot gear, where to get it, and what is still missing on it.
 ## Author: Limo
 ## X-License: MIT
