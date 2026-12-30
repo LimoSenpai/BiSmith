@@ -62,6 +62,7 @@ events:SetScript('OnEvent', function(self, event, name)
             ns.db.characterButton = 'tab'
         end
         ns.CreateMinimapButton()
+        ns.CreateBroker()
         ns.UpdateCharacterButton()
         ns.UpdateDropAlerts()
         ns.HookVault()

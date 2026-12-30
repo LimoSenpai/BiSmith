@@ -7,6 +7,7 @@ Changes since the last release go under Unreleased and become the release notes.
 - The Great Vault marks the rewards that are on your list: "BiS" on the ones you still want, a tick on the ones you already have as good. You can turn it off in the options.
 - With LimoUI installed, BiSmith's options are a page in the LimoUI window, and the cog, the minimap button's right click and `/bismith options` open it. Without LimoUI nothing changes.
 - A "What's new" window shows the notes after an update, together with those of your other LimoUI addons. Open it again from the options.
+- BiSmith is now a data broker, so it can be added to EllesmereUI DataBars (in its Plugin list) and other broker displays. The clicks work like on the minimap button.
 
 ## 1.0.0
 

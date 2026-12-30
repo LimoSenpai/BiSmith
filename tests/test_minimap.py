@@ -131,4 +131,11 @@ l = Client("asked = {}; function LimoUI_TogglePage(folder) table.insert(asked, f
 l.g.SlashCmdList.BISMITH("options"); click(l.g.BiSmithMinimapButton, "RightButton"); l.open(); click(l.ns.window.options)
 check("with LimoUI every way to the options opens its page", plain(l.g.asked) == ["BiSmith"] * 3 and l.g.BiSmithOptions is None, plain(l.g.asked))
 
+data = Client()
+broker = data.lua.eval('LibStub("LibDataBroker-1.1"):GetDataObjectByName("BiSmith")')
+check("the data broker is a launcher with BiSmith's icon", broker.type == "launcher" and broker.icon == "Interface\\AddOns\\BiSmith\\icon.tga")
+broker.OnClick(None, "LeftButton"); check("a click on it opens the window", data.ns.window.shown)
+broker.OnClick(None, "MiddleButton"); check("a middle click on it goes to To get", data.ns.window.pages.get.shown)
+broker.OnClick(None, "RightButton"); check("a right click on it opens the options", data.g.BiSmithOptions.shown)
+
 finish()
