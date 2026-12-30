@@ -137,7 +137,7 @@ end
 
 local function Build()
     options = UI.Window('BiSmithOptions', 'BiSmith options', 'DIALOG')
-    options:SetSize(340, 80 + (ns.hasEllesmereUI and 5 or 4) * ROW_HEIGHT)
+    options:SetSize(340, 80 + (ns.hasEllesmereUI and 6 or 5) * ROW_HEIGHT)
     options:SetPoint('CENTER')
     local pane = UI.Pane(options)
     pane:SetPoint('TOPLEFT', 8, -34)
@@ -166,12 +166,20 @@ local function Build()
             ns.db.dropAlerts = on
             ns.UpdateDropAlerts()
         end)
-    options.characterButton = PlaceRow(pane, 4)
+    options.vaultMarks = Row(pane, 4, 'Mark BiS items in the Great Vault',
+        'A "BiS" mark on the rewards that are on your list, or a tick if you have a copy that is as good.',
+        function()
+            return ns.db.vaultMarks
+        end, function(on)
+            ns.db.vaultMarks = on
+            ns.UpdateVaultMarks()
+        end)
+    options.characterButton = PlaceRow(pane, 5)
     if not ns.hasEllesmereUI then
         return
     end
 
-    options.matchEllesmereUI = Row(pane, 5, 'Match EllesmereUI',
+    options.matchEllesmereUI = Row(pane, 6, 'Match EllesmereUI',
         "Turn this off for the game's standard look. EllesmereUI has a switch for BiSmith too, and both have to be on. Needs a reload.",
         function()
             return ns.db.matchEllesmereUI

@@ -47,6 +47,8 @@ local function StillWants(itemID, link)
     return wanted > 0
 end
 
+ns.ListedItem, ns.StillWants = ListedItem, StillWants -- For the Great Vault
+
 -------------------------------------------------------------------------------
 -- Tooltips
 -------------------------------------------------------------------------------

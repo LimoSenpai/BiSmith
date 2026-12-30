@@ -41,6 +41,9 @@ events:SetScript('OnEvent', function(self, event, name)
         if ns.db.dropAlerts == nil then
             ns.db.dropAlerts = true
         end
+        if ns.db.vaultMarks == nil then
+            ns.db.vaultMarks = true
+        end
         if ns.db.matchEllesmereUI == nil then
             ns.db.matchEllesmereUI = true
         end
@@ -54,6 +57,7 @@ events:SetScript('OnEvent', function(self, event, name)
         ns.CreateMinimapButton()
         ns.UpdateCharacterButton()
         ns.UpdateDropAlerts()
+        ns.HookVault()
     end
 end)
 

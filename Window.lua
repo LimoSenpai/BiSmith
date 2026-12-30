@@ -789,7 +789,7 @@ local function Window(name, title, level)
     return ns.Style('windows', frame)
 end
 
-ns.UI = { Text = Text, Button = Button, Pane = Pane, Tooltip = Tooltip, Window = Window }
+ns.UI = { Tick = Tick, Text = Text, Button = Button, Pane = Pane, Tooltip = Tooltip, Window = Window }
 
 local function OpenImporter()
     if not importer then
