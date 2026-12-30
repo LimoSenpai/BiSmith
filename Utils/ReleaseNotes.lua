@@ -2,13 +2,22 @@
 -- addons share. Nothing in it scrolls, so keep the titles to a few words.
 local _, ns = ...
 
-local CURRENT_VERSION = 'v1.0.0'
+local CURRENT_VERSION = 'v1.1.0'
 local ICONS = 'Interface\\Icons\\'
 
 -- The newest version first. In each, put what matters most at the top.
 --   group: 'new', 'improved', 'fixed' or 'more'
 --   id:    'news.<id>' is the title and 'news.<id>.text' the details, below
 local RELEASES = {
+    {
+        version = 'v1.1.0',
+        { group = 'new', id = 'bonus', icon = ICONS .. 'INV_Misc_Dice_01' },
+        { group = 'new', id = 'vault', icon = ICONS .. 'INV_Misc_Coin_01' },
+        { group = 'new', id = 'limoui', icon = ICONS .. 'INV_Misc_Gear_01' },
+        { group = 'new', id = 'broker', icon = ns.MEDIA .. 'minimap.tga' },
+        { group = 'improved', id = 'readable', icon = ICONS .. 'INV_Misc_Map_01' },
+        { group = 'improved', id = 'slots', icon = ICONS .. 'INV_Misc_Bag_10' },
+    },
     {
         version = 'v1.0.0',
         { group = 'new', id = 'lists', icon = ICONS .. 'INV_Misc_Note_01' },
@@ -29,6 +38,18 @@ local TEXTS = {
     ['news.improved'] = 'Improved',
     ['news.fixed'] = 'Fixed',
     ['news.more'] = 'Also',
+    ['news.bonus'] = 'Bonus roll tab',
+    ['news.bonus.text'] = 'Under To get, every raid boss and Mythic+ dungeon is ordered by the chance that one roll gives you something on your list.',
+    ['news.vault'] = 'Great Vault marks',
+    ['news.vault.text'] = 'Rewards on your list say "BiS", or get a tick if you have a copy that is as good. You can turn it off in the options.',
+    ['news.limoui'] = 'Options in LimoUI',
+    ['news.limoui.text'] = 'With LimoUI installed, the options of BiSmith are a page in its window. Without it nothing changes.',
+    ['news.broker'] = 'Data bar entry',
+    ['news.broker.text'] = 'Add BiSmith to EllesmereUI DataBars from its Plugin list, or to another data broker display.',
+    ['news.readable'] = 'Easier "To get"',
+    ['news.readable.text'] = 'A header for each raid, dungeon or boss, items in columns with their icon, and a new Icons layout that you can pick for each page.',
+    ['news.slots'] = 'Slot on every line',
+    ['news.slots.text'] = 'Every item under To get says which slot it is for.',
     ['news.lists'] = 'Your best-in-slot list',
     ['news.lists.text'] = 'Ready-made lists for every spec, picked from the Icy Veins guides, or import your own as SimulationCraft text. Three views show what you already own.',
     ['news.toget'] = 'Where to get it',
