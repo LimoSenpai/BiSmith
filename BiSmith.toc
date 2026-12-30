@@ -32,6 +32,8 @@ Gear.lua
 SimC.lua
 Journal.lua
 Skin.lua
+Utils/LimoUINews.lua
+Utils/ReleaseNotes.lua
 Tooltip.lua
 Window.lua
 Alerts.lua

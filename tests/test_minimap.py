@@ -74,7 +74,7 @@ click(o.minimap); check("hiding tells EllesmereUI to close the gap", not b.shown
 
 # The switch for the EllesmereUI look
 CLASS, EUI = [0.67, 0.83, 0.45], [0, 1, 0.6]
-check("without EllesmereUI there is no switch for its look", c.g.BiSmithOptions.matchEllesmereUI is None and c.g.BiSmithOptions.h == 80 + 5 * 32)
+check("without EllesmereUI there is no switch for its look", c.g.BiSmithOptions.matchEllesmereUI is None and c.g.BiSmithOptions.h == 80 + 6 * 32)
 check("it is on by default", o.matchEllesmereUI.shown and e.g.BiSmithDB.matchEllesmereUI is True and e.g.BiSmithReload is None)
 click(o.matchEllesmereUI); q = e.g.BiSmithReload
 check("turning it off keeps the paint and asks for a reload", e.g.BiSmithDB.matchEllesmereUI is False and q.shown and e.g.skinned.Shell == 2, plain(e.g.skinned))
@@ -119,12 +119,12 @@ for name, rgb, shade in (("PRIEST", (1, 1, 1), 0.15), ("ROGUE", (1, 0.96, 0.41),
 # With LimoUI the options are a page in its window
 page = c.g.LimoUIPages.BiSmith
 rows = list(page.groups[1].options.values())
-check("the page for LimoUI has the same options", [o.type for o in rows] == ["switch"] * 4 + ["choice"], [o.name for o in rows])
+check("the page for LimoUI has the same options", [o.type for o in rows] == ["switch"] * 4 + ["choice", "button"], [o.name for o in rows])
 rows[0].set(False); check("a switch there works like the own one", not c.g.BiSmithMinimapButton.shown and rows[0].get() is False)
 rows[4].set("off"); check("so does the choice", c.g.BiSmithDB.characterButton == "off" and rows[4].get() == "off")
 opened = c.g.BiSmithWindow and c.g.BiSmithWindow.shown
 page.open(); check("its button opens BiSmith", bool(c.ns.window.shown) != bool(opened))
-match = list(e.g.LimoUIPages.BiSmith.groups[1].options.values())[-1]
+match = list(e.g.LimoUIPages.BiSmith.groups[1].options.values())[-2]
 check("with EllesmereUI the look is there too, and asks for a reload", match.name == "Match EllesmereUI" and match.reload is True)
 
 l = Client("asked = {}; function LimoUI_TogglePage(folder) table.insert(asked, folder) end")

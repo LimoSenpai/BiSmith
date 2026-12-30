@@ -182,6 +182,11 @@ local page = {
 if ns.hasEllesmereUI then
     table.insert(page, PageSwitch(MATCH, true)) -- LimoUI then offers the reload
 end
+local NEWS_TEXT = 'The release notes.'
+table.insert(page, { type = 'button', name = "What's new", tooltip = NEWS_TEXT, text = 'Release notes',
+    onClick = function()
+        ns.ToggleNews()
+    end })
 
 -- LimoUI reads this when it opens the page. It needs nothing from LimoUI itself.
 LimoUIPages = LimoUIPages or {}
@@ -230,9 +235,26 @@ local function PlaceRow(pane, index)
     return button
 end
 
+local function NewsRow(pane, index)
+    local row = CreateFrame('Frame', nil, pane)
+    row:SetPoint('TOPLEFT', 1, -18 - (index - 1) * ROW_HEIGHT)
+    row:SetPoint('RIGHT', -1, 0)
+    row:SetHeight(ROW_HEIGHT)
+    row:EnableMouse(true)
+    local name = UI.Text(row)
+    name:SetPoint('LEFT', 10, 0)
+    name:SetText("What's new")
+    UI.Tooltip(row, "What's new", NEWS_TEXT)
+    local button = UI.Button(row, 'Release notes', 100, function()
+        ns.ToggleNews()
+    end)
+    button:SetPoint('RIGHT', -10, 0)
+    return button
+end
+
 local function Build()
     options = UI.Window('BiSmithOptions', 'BiSmith options', 'DIALOG')
-    options:SetSize(340, 80 + (ns.hasEllesmereUI and 6 or 5) * ROW_HEIGHT)
+    options:SetSize(340, 80 + (ns.hasEllesmereUI and 7 or 6) * ROW_HEIGHT)
     options:SetPoint('CENTER')
     local pane = UI.Pane(options)
     pane:SetPoint('TOPLEFT', 8, -34)
@@ -252,6 +274,7 @@ local function Build()
             AskReload()
         end)
     end
+    options.news = NewsRow(pane, ns.hasEllesmereUI and 7 or 6)
 end
 
 function ns.ToggleOptions()
