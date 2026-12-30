@@ -142,10 +142,10 @@ local SET_WARNING = {
     name = 'Warn me without the 4-set',
     tooltip = 'A banner and a sound in a city or inn, on entering a dungeon or raid and on ready checks, if you own 4 tier pieces but wear fewer.',
     get = function()
-        return ns.db.setWarning
+        return ns.db.setWarningOn
     end,
     set = function(on)
-        ns.db.setWarning = on
+        ns.db.setWarningOn = on
         ns.UpdateSetWarning()
     end,
 }

@@ -2,13 +2,21 @@
 -- addons share. Nothing in it scrolls, so keep the titles to a few words.
 local _, ns = ...
 
-local CURRENT_VERSION = 'v1.0.0'
+local CURRENT_VERSION = 'v1.1.2'
 local ICONS = 'Interface\\Icons\\'
 
 -- The newest version first. In each, put what matters most at the top.
 --   group: 'new', 'improved', 'fixed' or 'more'
 --   id:    'news.<id>' is the title and 'news.<id>.text' the details, below
 local RELEASES = {
+    {
+        version = 'v1.1.2',
+        { group = 'new', id = 'set', icon = ICONS .. 'INV_Chest_Chain' },
+        { group = 'new', id = 'bonus', icon = ICONS .. 'INV_Misc_Dice_01' },
+        { group = 'new', id = 'vault', icon = ICONS .. 'INV_Misc_TreasureChest02' },
+        { group = 'improved', id = 'pages', icon = ICONS .. 'INV_Misc_Map_01' },
+        { group = 'more', id = 'broker', icon = ns.MEDIA .. 'minimap.tga' },
+    },
     {
         version = 'v1.0.0',
         { group = 'new', id = 'lists', icon = ICONS .. 'INV_Misc_Note_01' },
@@ -29,10 +37,20 @@ local TEXTS = {
     ['news.improved'] = 'Improved',
     ['news.fixed'] = 'Fixed',
     ['news.more'] = 'Also',
+    ['news.set'] = '4-set warning',
+    ['news.set.text'] = 'A banner and a sound if you wear fewer than 4 of the tier pieces you own. It is off until you turn it on in the options.',
+    ['news.bonus'] = 'Bonus roll tab',
+    ['news.bonus.text'] = 'Under "To get": raid bosses and Mythic+ dungeons, ordered by the chance that one roll gives you something on your list.',
+    ['news.vault'] = 'Great Vault marks',
+    ['news.vault.text'] = 'Rewards on your list are marked "BiS", or ticked if you already have them as good.',
+    ['news.pages'] = 'Easier "To get"',
+    ['news.pages.text'] = 'Headers per raid, dungeon or boss, the slot of every item, and a new Icons layout for each page.',
+    ['news.broker'] = 'Data bars and options',
+    ['news.broker.text'] = 'Add BiSmith to EllesmereUI DataBars or another broker display. With LimoUI, its options are a page in the LimoUI window.',
     ['news.lists'] = 'Your best-in-slot list',
     ['news.lists.text'] = 'Ready-made lists for every spec, picked from the Icy Veins guides, or import your own as SimulationCraft text. Three views show what you already own.',
     ['news.toget'] = 'Where to get it',
-    ['news.toget.text'] = 'To get shows where the missing items come from and which dungeon to run next. Click an item to see its boss in the Adventure Guide.',
+    ['news.toget.text'] = '"To get" shows where the missing items come from and which dungeon to run next. Click an item to see its boss in the Adventure Guide.',
     ['news.missing'] = 'Enchants and gems',
     ['news.missing.text'] = 'Missing enchants, empty sockets and embellishments are shown. You can choose your own enchant or gem for a slot.',
     ['news.drops'] = 'Drop alerts and tooltips',

@@ -11,10 +11,10 @@ def login(client):
 
 
 new = Client(SPY)
-check("nothing is news on a first install", not login(new) and new.g.BiSmithDB.seenVersion == "v1.0.0")
+check("nothing is news on a first install", not login(new) and new.g.BiSmithDB.seenVersion == "v1.1.2")
 old = Client(SPY + ' BiSmithDB = { view = "slim" }')
 check("an update is announced", login(old) == ["BiSmith"], login(old))
-seen = Client(SPY + ' BiSmithDB = { seenVersion = "v1.0.0" }')
+seen = Client(SPY + ' BiSmithDB = { seenVersion = "v1.1.2" }')
 check("but only once", not login(seen))
-check("the notes are registered for the shared window", old.g.LimoUINews.addons.BiSmith.version == "v1.0.0")
+check("the notes are registered for the shared window", old.g.LimoUINews.addons.BiSmith.version == "v1.1.2")
 finish()
