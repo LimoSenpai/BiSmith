@@ -4,6 +4,8 @@ Changes since the last release go under Unreleased and become the release notes.
 
 ## Unreleased
 
+- The Great Vault marks the rewards that are on your list: "BiS" on the ones you still want, a tick on the ones you already have as good. You can turn it off in the options.
+
 ## 1.0.0
 
 The first release. BiSmith shows the best-in-slot gear for your spec, what you already own and where to get the rest.

@@ -35,6 +35,7 @@ Skin.lua
 Tooltip.lua
 Window.lua
 Alerts.lua
+Vault.lua
 Options.lua
 Minimap.lua
 CharacterButton.lua
