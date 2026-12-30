@@ -60,6 +60,8 @@ function methods:GetWidth() return self.w end
 function methods:GetHeight() return self.h end
 function methods:GetFrameLevel() return 1 end
 function methods:ClearAllPoints() self.points = {} end
+function methods:SetScale(s) self.scale = s end
+function methods:GetPoint() local p, v = next(self.points); if p then return p, v[1], v[2], v[2], v[3] end end
 function methods:SetPoint(p, ...) self.points[p] = { ... } end
 function methods:GetLeft() return self.left or self.points.TOPLEFT[3] end
 function methods:GetTop() return self.top or self.points.TOPLEFT[4] end
@@ -78,6 +80,7 @@ end
 function templates.ScrollFrameTemplate(f) f.ScrollBar = newObject("Frame", f) end
 function templates.InsetFrameTemplate(f) f.Bg, f.NineSlice = newObject("Texture", f), newObject("Frame", f) end
 function templates.UIPanelButtonTemplate() end
+function templates.UIPanelCloseButton() end
 function templates.PanelTabButtonTemplate() end
 function PanelTemplates_TabResize(tab) tab.w, tab.h = 80, 32 end
 function PanelTemplates_DeselectTab() end
@@ -125,7 +128,7 @@ UISpecialFrames, SlashCmdList = {}, {}
 Minimap = newObject("Frame"); Minimap.w, Minimap.h = 140, 140
 cursor = { 0, 0 }
 function GetCursorPosition() return unpack(cursor) end
-SOUNDKIT = { IG_MAINMENU_OPTION_CHECKBOX_ON = 856, UI_EPICLOOT_TOAST = 31578 }
+SOUNDKIT = { RAID_WARNING = 8959, IG_MAINMENU_OPTION_CHECKBOX_ON = 856, UI_EPICLOOT_TOAST = 31578 }
 function PlaySound(id) assert(id); if sounds then table.insert(sounds, id) end end
 C_Timer = { After = function(_, f) timers[#timers + 1] = f end }
 function runTimers(times)
@@ -173,10 +176,20 @@ ENCHANTED_TOOLTIP_LINE = "Enchanted: %s"
 
 -- Items: names[id], what you wear and carry, and what each enchant number is called
 names, equipped, bags, enchants, sockets, unknownItems, weapons = {}, {}, {}, {}, {}, {}, {}
+-- Set numbers and equip slots, and where the player is
+setIDs, equipLocs, instance = {}, {}, nil
+function IsInInstance() return instance ~= nil, instance or "none" end
 local function id(i) return tonumber(i) or tonumber(tostring(i):match("item:(%d+)")) end
 C_Item = {
-    GetItemInfo = function(i) local n = names[id(i)]; if n then return n, "|Hitem:" .. id(i) .. "|h[" .. n .. "]|h", 4 end end,
-    GetItemInfoInstant = function(i) return id(i), "", "", "", 1000 + id(i), weapons[id(i)] and 2 or 4, 0 end,
+    GetItemInfo = function(i)
+        local n, set = names[id(i)], setIDs[id(i)]
+        if n or set then
+            n = n or "Item"
+            return n, "|Hitem:" .. id(i) .. "|h[" .. n .. "]|h", 4, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, set
+        end
+    end,
+    RequestLoadItemDataByID = function() end,
+    GetItemInfoInstant = function(i) return id(i), "", "", equipLocs[id(i)] or "", 1000 + id(i), weapons[id(i)] and 2 or 4, 0 end,
     GetItemIconByID = function(i) return 1000 + i end,
     GetDetailedItemLevelInfo = function(l) return levelOf and levelOf(l) or 344 end,
     GetItemUpgradeInfo = function(l) return upgradeOf and upgradeOf(l) end,

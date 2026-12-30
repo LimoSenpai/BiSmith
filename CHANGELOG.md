@@ -2,8 +2,9 @@
 
 Every set of changes raises the version: the last number for fixes and small additions, the middle one for bigger features. Changes go under Unreleased until a release, and become the draft of its release notes.
 
-## Unreleased (1.1.0)
+## Unreleased (1.1.1)
 
+- A banner and a sound when you enter a dungeon or raid, or get a ready check, wearing fewer than 4 of the tier pieces you own. Close it with its button, a right click or Escape. You can turn it off in the options, and `/bismith 4set` checks right away.
 - "To get" is easier to read: a header for each raid, dungeon or boss, raids grouped by boss, items in columns with their icon, and a chance bar on "Bonus roll". A new **Icons** layout shows the items as icons instead, chosen for each page.
 - Every item under "To get" says which slot it is for.
 - "To get" has a new **Bonus roll** tab: every raid boss and Mythic+ dungeon, ordered by the chance that one roll gives you something on your list. It counts what you own and what you already rolled, and says when another loot specialization would do better.

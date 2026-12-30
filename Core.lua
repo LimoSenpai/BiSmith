@@ -54,6 +54,9 @@ events:SetScript('OnEvent', function(self, event, name)
         if ns.db.matchEllesmereUI == nil then
             ns.db.matchEllesmereUI = true
         end
+        if ns.db.setWarning == nil then
+            ns.db.setWarning = true
+        end
         ns.LoadLook()
         for _, other in ipairs(EVENTS) do
             self:RegisterEvent(other)
@@ -65,6 +68,7 @@ events:SetScript('OnEvent', function(self, event, name)
         ns.CreateBroker()
         ns.UpdateCharacterButton()
         ns.UpdateDropAlerts()
+        ns.UpdateSetWarning()
         ns.HookVault()
     end
 end)
@@ -76,8 +80,11 @@ end
 
 SLASH_BISMITH1 = '/bismith'
 SlashCmdList.BISMITH = function(text)
-    if strtrim(text):lower() == 'options' then
+    local word = strtrim(text):lower()
+    if word == 'options' then
         ns.ToggleOptions()
+    elseif word == '4set' then
+        ns.ReportSet()
     else
         ns.Toggle()
     end

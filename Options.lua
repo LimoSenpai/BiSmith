@@ -138,6 +138,17 @@ local DROP_ALERTS = {
         ns.UpdateDropAlerts()
     end,
 }
+local SET_WARNING = {
+    name = 'Warn me without the 4-set',
+    tooltip = 'A banner and a sound on entering a dungeon or raid and on ready checks, if you own 4 tier pieces but wear fewer.',
+    get = function()
+        return ns.db.setWarning
+    end,
+    set = function(on)
+        ns.db.setWarning = on
+        ns.UpdateSetWarning()
+    end,
+}
 local VAULT_MARKS = {
     name = 'Mark BiS items in the Great Vault',
     tooltip = 'A "BiS" mark on the rewards that are on your list, or a tick if you have a copy that is as good.',
@@ -173,6 +184,7 @@ local page = {
     PageSwitch(MINIMAP),
     PageSwitch(TOOLTIP_LINE),
     PageSwitch(DROP_ALERTS),
+    PageSwitch(SET_WARNING),
     PageSwitch(VAULT_MARKS),
     { type = 'choice', name = PLACE_NAME, tooltip = PLACE_TEXT, choices = choices, set = SetPlace,
         get = function()
@@ -254,7 +266,7 @@ end
 
 local function Build()
     options = UI.Window('BiSmithOptions', 'BiSmith options', 'DIALOG')
-    options:SetSize(340, 80 + (ns.hasEllesmereUI and 7 or 6) * ROW_HEIGHT)
+    options:SetSize(340, 80 + (ns.hasEllesmereUI and 8 or 7) * ROW_HEIGHT)
     options:SetPoint('CENTER')
     local pane = UI.Pane(options)
     pane:SetPoint('TOPLEFT', 8, -34)
@@ -266,15 +278,16 @@ local function Build()
     options.minimap = Option(1, MINIMAP)
     options.tooltipLine = Option(2, TOOLTIP_LINE)
     options.dropAlerts = Option(3, DROP_ALERTS)
-    options.vaultMarks = Option(4, VAULT_MARKS)
-    options.characterButton = PlaceRow(pane, 5)
+    options.setWarning = Option(4, SET_WARNING)
+    options.vaultMarks = Option(5, VAULT_MARKS)
+    options.characterButton = PlaceRow(pane, 6)
     if ns.hasEllesmereUI then
-        options.matchEllesmereUI = Option(6, MATCH, function(on)
+        options.matchEllesmereUI = Option(7, MATCH, function(on)
             MATCH.set(on)
             AskReload()
         end)
     end
-    options.news = NewsRow(pane, ns.hasEllesmereUI and 7 or 6)
+    options.news = NewsRow(pane, ns.hasEllesmereUI and 8 or 7)
 end
 
 function ns.ToggleOptions()
