@@ -288,7 +288,7 @@ local function Weigh(pool, rows, owned, roll, spec, gone)
                     table.insert(items, {
                         row = row,
                         rolled = rolled,
-                        note = row.slot .. '  ·  ' .. (rolled and 'already rolled' or use),
+                        note = rolled and 'already rolled' or use,
                         -- What the game itself has dropped can't be unticked
                         roll = not gone[item.id] and { key = roll.id, id = item.id } or nil,
                     })

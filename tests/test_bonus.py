@@ -105,7 +105,7 @@ check("what you already have better is not counted", all(t != "Nek'zali" for t, 
 c.do('levelOf = function(l) return l:find("mine") and 300 or 318 end')
 d, got = data()
 notes = [i.note for s in d.sources.values() if s.title == "Nek'zali" for i in s["items"].values()]
-check("a lower one is, with its level", notes == ["Head  ·  yours is 300"], notes)
+check("a lower one is, with its level", notes == ["yours is 300"], notes)
 
 c.do("ns.ToggleToGet() ns.ToggleToGet()")
 view = c.do('''for _, f in ipairs(frames) do if f.text == "Bonus roll" then f:Fire("OnClick") return true end end''')
@@ -113,4 +113,7 @@ texts = c.do('''local t = {} for _, f in ipairs(frames) do
     if f.what and f.shown then t[#t + 1] = f.what.text .. " | " .. (f.where.text or "") end end
     return table.concat(t, "\\n")''')
 check("the page lists them with their odds", view and "1. " in texts and "%" in texts and "Reliquary" in texts, texts)
+c.do("ns.db.layouts = { bonus = 'icons' } ns.Refresh()")
+tiles = c.do('''local n = 0 for _, f in ipairs(frames) do if f.slot and f.note and f.shown then n = n + 1 end end return n''')
+check("as icons, each item has a tile", tiles > 0, tiles)
 finish()

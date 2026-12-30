@@ -14,7 +14,6 @@ local VIEWS = {
 
 local window -- Made when it is first opened
 local rows, picked, tab = {}, 1, 'gear'
-local page -- The part of "To get" you picked. nil: the first one with something in it
 
 local function View()
     for _, view in ipairs(VIEWS) do
@@ -641,237 +640,6 @@ local function BuildTable(parent)
 end
 
 -------------------------------------------------------------------------------
--- To get
--------------------------------------------------------------------------------
-
-local PAGES = {
-    { key = 'dungeons', label = 'Dungeons', empty = 'Nothing left to get from dungeons.' },
-    { key = 'raids', label = 'Raids', empty = 'Nothing left to get from raids.' },
-    { key = 'other', label = 'Other', empty = 'Nothing to upgrade, craft or buy.' },
-    { key = 'bonus', label = 'Bonus roll', empty = 'No boss or dungeon has anything on your list left to roll.' },
-}
-local BONUS_HEAD = 46 -- The line with loot spec and Voidcores, and the filter buttons
-local FILTERS = {
-    { key = 'all', label = 'All' },
-    { key = 'dungeons', label = 'Dungeons' },
-    { key = 'raids', label = 'Raid bosses' },
-}
-
-local function BuildToGet(parent)
-    local view = CreateFrame('Frame', nil, parent)
-    view:SetAllPoints()
-    local pane = Pane(view)
-    pane:SetPoint('TOPLEFT', SIDE, -TOP - 26)
-    pane:SetPoint('BOTTOMRIGHT', -SIDE, FOOTER)
-
-    local scroll = CreateFrame('ScrollFrame', nil, pane, 'ScrollFrameTemplate')
-    scroll:SetPoint('TOPLEFT', 1, -4)
-    scroll:SetPoint('BOTTOMRIGHT', -20, 4)
-    if scroll.ScrollBar then
-        ns.Style('scrollBars', scroll.ScrollBar)
-    end
-    local content = CreateFrame('Frame', nil, scroll)
-    content:SetSize(1, 1)
-    scroll:SetScrollChild(content)
-    view.lines = {}
-
-    -- Only on the bonus roll page
-    local head = CreateFrame('Frame', nil, view)
-    head:SetPoint('TOPLEFT', SIDE, -TOP - 26)
-    head:SetPoint('RIGHT', -SIDE, 0)
-    head:SetHeight(BONUS_HEAD)
-    head:Hide()
-    head.spec = Text(head)
-    head.spec:SetPoint('TOPLEFT', 2, -2)
-    head.cores = Text(head, nil, 'RIGHT')
-    head.cores:SetPoint('TOPRIGHT', -2, -2)
-    head.filters = {}
-    for i, info in ipairs(FILTERS) do
-        head.filters[info.key] = Tab(head, info.label, 80, 22, function()
-            ns.db.bonusFilter = info.key
-            scroll:SetVerticalScroll(0)
-            ns.Refresh()
-        end)
-    end
-    head.difficulty = Button(head, '', 80, function(button)
-        MenuUtil.CreateContextMenu(button, function(_, menu)
-            menu:CreateTitle('Raid difficulty')
-            for _, difficulty in ipairs(ns.RAID_ROLLS) do
-                menu:CreateRadio(difficulty.label, function()
-                    return ns.RaidRoll() == difficulty
-                end, function()
-                    ns.db.bonusDifficulty = difficulty.id
-                    ns.Refresh()
-                    return MenuResponse.CloseAll
-                end)
-            end
-        end)
-    end)
-
-    view.tabs = {}
-    for i, info in ipairs(PAGES) do
-        local button = Tab(view, info.label, 120, 22, function()
-            page = info.key
-            scroll:SetVerticalScroll(0)
-            ns.Refresh()
-        end)
-        view.tabs[info.key] = button
-    end
-
-    -- Names the tabs, and returns the open one
-    local function PaintTabs(groups)
-        local items, filled = {}, {}
-        for _, group in ipairs(groups) do
-            local key = group.page or 'other'
-            filled[key] = true
-            for _, line in ipairs(group.lines) do
-                items[key] = (items[key] or 0) + (line.row and 1 or 0)
-            end
-        end
-        local open
-        for _, info in ipairs(PAGES) do
-            if page == info.key or (not page and not open and filled[info.key]) then
-                open = info
-            end
-        end
-        open = open or PAGES[1]
-        local width = math.floor((View().width - 2 * SIDE - 4 * (#PAGES - 1)) / #PAGES)
-        for i, info in ipairs(PAGES) do
-            local button = view.tabs[info.key]
-            button:SetWidth(width)
-            button:SetPoint('TOPLEFT', SIDE + (i - 1) * (width + 4), -TOP)
-            button:SetText(info.key == 'bonus' and info.label or ('%s (%d)'):format(info.label, items[info.key] or 0))
-            button:SetChosen(info == open)
-        end
-        return open
-    end
-
-    local function Line(i)
-        local frame = view.lines[i]
-        if not frame then
-            frame = RowFrame(content, 24)
-            frame.what = Text(frame)
-            frame.where = Text(frame, nil, 'RIGHT')
-            view.lines[i] = frame
-        end
-        return frame
-    end
-
-    function view.Paint(groups)
-        local width = View().width - 2 * SIDE - 21
-        content:SetWidth(width)
-        local used, y = 0, 0
-        local function Add(what, where, whatColor, row, isTitle, roll)
-            used = used + 1
-            local frame = Line(used)
-            frame:EnableMouse(row ~= nil)
-            frame.row, frame.roll = row, roll
-            ns.SetFont(frame.what, isTitle and 'GameFontHighlight' or 'GameFontHighlightSmall')
-            frame.what:SetText(what)
-            Color(frame.what, whatColor)
-            frame.where:SetText(where or '')
-            Color(frame.where, COLORS.gray)
-
-            -- Names are never cut off: without room for both, "where" goes on a line below
-            local room = width - 16
-            local whatWidth = math.min(math.ceil(frame.what:GetUnboundedStringWidth()) + 1, room)
-            local whereWidth = math.ceil(frame.where:GetUnboundedStringWidth()) + 1
-            local height = isTitle and 30 or 24
-            frame.what:ClearAllPoints()
-            frame.where:ClearAllPoints()
-            if whatWidth + 10 + whereWidth <= room then
-                frame.what:SetPoint('LEFT', 8, 0)
-                frame.where:SetPoint('RIGHT', -8, 0)
-            else
-                height = height + 14
-                frame.what:SetPoint('TOPLEFT', 8, -6)
-                frame.where:SetPoint('BOTTOMRIGHT', -8, 5)
-            end
-            frame.what:SetWidth(whatWidth)
-            frame.where:SetWidth(math.min(whereWidth, room))
-            frame:SetPoint('TOPLEFT', 0, -y)
-            frame:SetSize(width, height)
-            frame:Show()
-            y = y + height
-        end
-        local open = PaintTabs(groups)
-        local bonus = open.key == 'bonus'
-        head:SetShown(bonus)
-        pane:SetPoint('TOPLEFT', SIDE, -TOP - 26 - (bonus and BONUS_HEAD or 0))
-
-        local function PaintBonus()
-            local data = ns.BonusRolls(rows)
-            head.spec:SetText('Loot spec: ' .. data.spec)
-            head.cores:SetText(data.cores and ('Voidcores: ' .. data.cores) or '')
-            local each = math.floor((View().width - 2 * SIDE - 12) / 4)
-            local filter = ns.db.bonusFilter or 'all'
-            for i, info in ipairs(FILTERS) do
-                local button = head.filters[info.key]
-                button:SetWidth(each)
-                button:SetPoint('TOPLEFT', (i - 1) * (each + 4), -20)
-                button:SetChosen(info.key == filter)
-            end
-            head.difficulty:SetWidth(each)
-            head.difficulty:SetPoint('TOPLEFT', 3 * (each + 4), -20)
-            head.difficulty:SetText(ns.RaidRoll().short)
-
-            local shown = 0
-            for _, source in ipairs(data.sources) do
-                if filter == 'all' or filter == source.page then
-                    shown = shown + 1
-                    Add(('%d. %s'):format(shown, source.title), ('%d%%'):format(source.percent), COLORS.white, nil, true)
-                    view.lines[used].where:SetTextColor(ns.Accent())
-                    Add(source.kind, ('%d of %d left are on your list'):format(source.wanted, source.left), COLORS.gray)
-                    for _, item in ipairs(source.items) do
-                        Add('   ' .. item.row.name, item.note, item.rolled and COLORS.dim or NameColor(item.row),
-                            item.row, false, item.roll)
-                    end
-                end
-            end
-            if data.reading then
-                Add('Reading the Adventure Guide...', '', COLORS.gray)
-            elseif shown == 0 then
-                Add(open.empty, '', COLORS.gray)
-            end
-            if data.hint then
-                Add(data.hint, '', COLORS.missing)
-            end
-        end
-
-        if bonus then
-            PaintBonus()
-        end
-        for _, group in ipairs(bonus and {} or groups) do
-            if (group.page or 'other') == open.key then
-                Add(group.title, group.note, COLORS.white, nil, true)
-                if group.best then
-                    view.lines[used].where:SetTextColor(ns.Accent())
-                end
-                for _, line in ipairs(group.lines) do
-                    local color = line.row and NameColor(line.row)
-                        or (group.title == 'Buy now' and COLORS.missing or COLORS.enchant)
-                    Add(line.what, line.where, color, line.row)
-                end
-            end
-        end
-        if bonus then
-            -- Painted above
-        elseif #rows == 0 then
-            Add('There is no list for this spec.', '', COLORS.gray)
-        elseif #groups == 0 then
-            Add('You have everything on this list.', '', COLORS.gray)
-        elseif used == 0 then
-            Add(open.empty, '', COLORS.gray)
-        end
-        for i = used + 1, #view.lines do
-            view.lines[i]:Hide()
-        end
-        content:SetHeight(math.max(y, 1))
-    end
-    return view
-end
-
--------------------------------------------------------------------------------
 -- Import
 -------------------------------------------------------------------------------
 
@@ -895,7 +663,9 @@ local function Window(name, title, level)
     return ns.Style('windows', frame)
 end
 
-ns.UI = { Tick = Tick, Text = Text, Button = Button, Pane = Pane, Tooltip = Tooltip, Window = Window }
+ns.UI = { Tick = Tick, Text = Text, Button = Button, Pane = Pane, Tooltip = Tooltip, Window = Window,
+    Tab = Tab, RowFrame = RowFrame, NameColor = NameColor, Color = Color, TOP = TOP, SIDE = SIDE, FOOTER = FOOTER,
+    Width = function() return View().width end }
 
 local function OpenImporter()
     if not importer then
@@ -1108,7 +878,7 @@ local function Build()
         slim = BuildSlim(window),
         sheet = BuildSheet(window),
         table = BuildTable(window),
-        get = BuildToGet(window),
+        get = ns.BuildToGet(window),
     }
 end
 
@@ -1146,7 +916,7 @@ function ns.Refresh()
     for key, page in pairs(window.pages) do
         page:SetShown(key == shown)
     end
-    window.pages[shown].Paint(groups)
+    window.pages[shown].Paint(groups, rows)
 
     local now = ns.AddNow(rows, gaps)
     if #now > 0 then

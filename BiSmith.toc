@@ -34,6 +34,7 @@ Journal.lua
 Skin.lua
 Tooltip.lua
 Window.lua
+ToGet.lua
 Alerts.lua
 Vault.lua
 BonusRoll.lua

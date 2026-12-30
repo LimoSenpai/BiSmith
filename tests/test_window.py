@@ -39,7 +39,7 @@ check("sheet lines", [w.pages.sheet.rows[1].lines[i].text for i in (1, 3)] == ["
 for key in ("slim", "sheet", "table"):
     click(w.views[key]); click(w.tabs.get)
     lines = [l for l in w.pages.get.lines.values() if l.shown]
-    check(f"To get works in the {key} view", page() == ["get"] and lines[0].what.text == "Raid" and len(lines) == 13, page())
+    check(f"To get works in the {key} view", page() == ["get"] and lines[0].what.text == "Raid" and len(lines) == 19, (page(), len(lines)))
     click(w.tabs.gear)
 check("the view and place are saved", (g.BiSmithDB.view, g.BiSmithDB.left, g.BiSmithDB.top) == ("table", 300, 900))
 
@@ -107,15 +107,36 @@ check("its tabs count the items", labels() == ["Dungeons (12)", "Raids (0)", "Ot
 click(w.views.slim)
 names = {l.what.text: l for l in shown()}
 long = names["Skulking Viper's Coiled Legwraps"]
-check("a long name is never cut off: its slot goes on a line below", long.what.w >= len(long.what.text) * 7
-      and long.h == 38 and long.where.points.BOTTOMRIGHT and not long.where.points.RIGHT, (long.what.w, long.h))
+check("a long name is never cut off: the rest goes on a line below", long.what.w >= len(long.what.text) * 7
+      and long.h == 40 and long.tag.points.BOTTOMLEFT and long.slot.text == "Legs", (long.what.w, long.h))
 check("a short one stays on one line", names["Speakeasy Shroud"].h == 24)
-check("lines don't overlap", all(plain(b.points.TOPLEFT)[1] == plain(a.points.TOPLEFT)[1] - a.h for a, b in zip(shown(), shown()[1:])))
+check("lines don't overlap", all(plain(b.points.TOPLEFT)[1] <= plain(a.points.TOPLEFT)[1] - a.h for a, b in zip(shown(), shown()[1:])))
 click(w.views.table)
 click(get.tabs.raids)
 check("an empty tab says so", opened() == ["raids"] and [l.what.text for l in shown()] == ["Nothing left to get from raids."])
 click(get.tabs.other)
 check("crafted and what to buy are under Other", shown()[0].what.text == "Crafted" and any(l.what.text == "Buy later" for l in shown()))
+click(get.tabs.dungeons)
+
+# The icons layout, remembered for each page
+head = lambda: [f for f in g.frames.values() if f.text in ("List", "Icons") and f.shown]
+pick = lambda label: click(next(f for f in head() if f.text == label))
+tiles = lambda: [t for t in get.tiles.values() if t.shown]
+pick("Icons")
+check("icons: a block for each dungeon with its items", tiles() and shown()[0].what.text == "Murder Row"
+      and len(tiles()) == 12 and all(t.row and t.slot.text for t in tiles()), len(tiles()))
+boxes = [(plain(t.points.TOPLEFT), t.w, t.h) for t in tiles()]
+check("tiles don't overlap and stay inside", len({tuple(p[-2:]) for p, *_ in boxes}) == len(boxes)
+      and all(p[-2] + wide <= get.lines[1].w for p, wide, _ in boxes), boxes[:4])
+tile = tiles()[0]
+tile.Fire(tile, "OnEnter")
+check("a tile has the item's tooltip", g.GameTooltip.link)
+click(get.tabs.raids); click(get.tabs.dungeons)
+check("the page keeps its layout", len(tiles()) == 12)
+pick("List")
+check("and back to the list", not tiles() and get.lines[1].what.text == "Murder Row")
+click(get.tabs.other)
+check("Other is always a list", not any(f.IsVisible(f) for f in head()))
 click(get.tabs.dungeons)
 click(w.tabs.gear)
 
@@ -216,7 +237,7 @@ for key in ("slim", "sheet", "table"):
     click(win.views[key]); click(win.tabs.get); click(win.pages.get.tabs.other)
     line = next(l for l in win.pages.get.lines.values() if l.shown and l.what.text == "Old Pads")
     line.Fire(line, "OnEnter")
-    check(f"To get lists it with its tooltip in the {key} view", line.where.text == "Shoulder: no enchant" and "903" in s.g.GameTooltip.link)
+    check(f"To get lists it with its tooltip in the {key} view", (line.slot.text, line.where.text) == ("Shoulder", "no enchant") and "903" in s.g.GameTooltip.link)
     click(win.tabs.gear)
 
 # EllesmereUI

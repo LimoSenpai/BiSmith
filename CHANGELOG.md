@@ -4,6 +4,7 @@ Changes since the last release go under Unreleased and become the release notes.
 
 ## Unreleased
 
+- "To get" is easier to read: a header for each raid, dungeon or boss, raids grouped by boss, items in columns with their icon, and a chance bar on "Bonus roll". A new **Icons** layout shows the items as icons instead, chosen for each page.
 - Every item under "To get" says which slot it is for.
 - "To get" has a new **Bonus roll** tab: every raid boss and Mythic+ dungeon, ordered by the chance that one roll gives you something on your list. It counts what you own and what you already rolled, and says when another loot specialization would do better.
 - The Great Vault marks the rewards that are on your list: "BiS" on the ones you still want, a tick on the ones you already have as good. You can turn it off in the options.
