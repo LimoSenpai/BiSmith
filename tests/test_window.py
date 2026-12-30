@@ -3,7 +3,7 @@ from wow import Client, check, finish, plain
 
 c = Client('bags[1] = "|Hitem:271495::::::::90:254::::|h[Chest]|h"')
 g, ns = c.g, c.ns
-check("the addon adds only its own global names", c.leaks <= {"BiSmith_Toggle", "SLASH_BISMITH1"}, c.leaks)
+check("the addon adds only its own global names", c.leaks <= {"BiSmith_Toggle", "SLASH_BISMITH1", "LimoUIPages", "LimoUINews", "LibStub"}, c.leaks)
 w = c.open()
 click = lambda b: b.Fire(b, "OnClick")
 page = lambda: [k for k, p in w.pages.items() if p.shown]

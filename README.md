@@ -9,7 +9,8 @@ It shows the best gear for your spec, what you already own, where to get the res
 - `/bismith` opens the window. So does the addon menu at the minimap.
 - Click an item to open the boss that drops it in the Adventure Guide. In the slim list, click the selected item.
 - The minimap button opens it too. Middle-click it for **To get**, right-click it for the options, and drag it to move it. You can turn it off in the options.
-- The cog in the title, or `/bismith options`, opens the options. With EllesmereUI installed, you can turn off **Match EllesmereUI** there for the standard look.
+- With EllesmereUI DataBars or another data broker display, you can also add BiSmith to a bar from its list of plugins.
+- The cog in the title, or `/bismith options`, opens the options. With EllesmereUI installed, you can turn off **Match EllesmereUI** there for the standard look. With LimoUI installed, the options are a page in its window instead.
 - The three small buttons in the title switch between **Slim list**, **Character sheet** and **Wide table**.
 - **To get** lists what is missing in three tabs. **Dungeons** starts with the one where you still need the most items, marked "Run next". **Raids** goes by raid. **Other** has upgrades, crafted items, gear you wear that is not finished, and what to buy now and later.
 - **List** picks a ready-made list: Overall, Raid or Mythic+.
