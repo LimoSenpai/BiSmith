@@ -24,20 +24,13 @@ end
 
 local events = CreateFrame('Frame')
 events:RegisterEvent('ADDON_LOADED')
-events:RegisterEvent('PLAYER_LOGIN')
 events:SetScript('OnEvent', function(self, event, name)
-    if event == 'PLAYER_LOGIN' then
-        ns.AnnounceNews()
-    elseif event ~= 'ADDON_LOADED' then
+    if event ~= 'ADDON_LOADED' then
         RefreshSoon()
     elseif name == ADDON then
         self:UnregisterEvent('ADDON_LOADED')
-        local isNewUser = not BiSmithDB
         BiSmithDB = BiSmithDB or {}
         ns.db = BiSmithDB
-        if isNewUser then
-            ns.SkipNews()
-        end
         ns.db.view = ns.db.view or 'slim'
         ns.db.characters = ns.db.characters or {}
         -- The angle is in degrees, counterclockwise from the right
@@ -62,7 +55,6 @@ events:SetScript('OnEvent', function(self, event, name)
             ns.db.characterButton = 'tab'
         end
         ns.CreateMinimapButton()
-        ns.CreateBroker()
         ns.UpdateCharacterButton()
         ns.UpdateDropAlerts()
         ns.HookVault()

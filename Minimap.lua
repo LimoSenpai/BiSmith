@@ -57,8 +57,7 @@ local function OnDragStart(self)
     self:SetScript('OnUpdate', FollowCursor)
 end
 
--- Shared with the data broker entry in Broker.lua
-function ns.LauncherClick(_, mouseButton)
+local function OnClick(_, mouseButton)
     GameTooltip:Hide()
     if mouseButton == 'RightButton' then
         ns.ToggleOptions()
@@ -69,19 +68,15 @@ function ns.LauncherClick(_, mouseButton)
     end
 end
 
-function ns.AddLauncherTooltip(tooltip)
-    tooltip:AddLine('Click: open or close the window')
-    tooltip:AddLine('Middle-click: open or close "To get"')
-    tooltip:AddLine('Right-click: open or close the options')
-end
-
 local function OnEnter(self)
     if self:GetScript('OnUpdate') then
         return -- Being dragged
     end
     GameTooltip:SetOwner(self, 'ANCHOR_LEFT')
     GameTooltip:SetText('BiSmith', 1, 1, 1)
-    ns.AddLauncherTooltip(GameTooltip)
+    GameTooltip:AddLine('Click: open or close the window')
+    GameTooltip:AddLine('Middle-click: open or close "To get"')
+    GameTooltip:AddLine('Right-click: open or close the options')
     if not IsPlacedByEllesmereUI() then
         GameTooltip:AddLine('Drag: move this button')
     end
@@ -128,7 +123,7 @@ function ns.CreateMinimapButton()
     border:SetSize(50, 50)
     border:SetPoint('TOPLEFT')
 
-    button:SetScript('OnClick', ns.LauncherClick)
+    button:SetScript('OnClick', OnClick)
     button:SetScript('OnEnter', OnEnter)
     button:SetScript('OnLeave', GameTooltip_Hide)
     button:SetScript('OnDragStart', OnDragStart)

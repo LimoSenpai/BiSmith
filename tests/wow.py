@@ -135,8 +135,6 @@ function fire(event, ...)
     for _, f in ipairs(frames) do if f.events and f.events[event] then f:Fire("OnEvent", event, ...) end end
 end
 function CreateColor(r, g, b, a) return { r = r, g = g, b = b, a = a, GetRGB = function() return r, g, b end } end
-strmatch = string.match
-function securecallfunction(f, ...) return f(...) end
 function strtrim(s) return (s:gsub("^%s+", ""):gsub("%s+$", "")) end
 function strsplit(sep, s)
     local out, start = {}, 1

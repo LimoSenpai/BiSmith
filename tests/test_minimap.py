@@ -74,7 +74,7 @@ click(o.minimap); check("hiding tells EllesmereUI to close the gap", not b.shown
 
 # The switch for the EllesmereUI look
 CLASS, EUI = [0.67, 0.83, 0.45], [0, 1, 0.6]
-check("without EllesmereUI there is no switch for its look", c.g.BiSmithOptions.matchEllesmereUI is None and c.g.BiSmithOptions.h == 80 + 6 * 32)
+check("without EllesmereUI there is no switch for its look", c.g.BiSmithOptions.matchEllesmereUI is None and c.g.BiSmithOptions.h == 80 + 5 * 32)
 check("it is on by default", o.matchEllesmereUI.shown and e.g.BiSmithDB.matchEllesmereUI is True and e.g.BiSmithReload is None)
 click(o.matchEllesmereUI); q = e.g.BiSmithReload
 check("turning it off keeps the paint and asks for a reload", e.g.BiSmithDB.matchEllesmereUI is False and q.shown and e.g.skinned.Shell == 2, plain(e.g.skinned))
@@ -116,26 +116,4 @@ for name, rgb, shade in (("PRIEST", (1, 1, 1), 0.15), ("ROGUE", (1, 0.96, 0.41),
     on = plain(switch.knob.color)[:3]
     switch.Fire(switch, "OnClick")
     check(f"{name}: the knob when on and off", (on, plain(switch.knob.color)[:3]) == ([shade] * 3, [1] * 3), (on, plain(switch.knob.color)))
-# With LimoUI the options are a page in its window
-page = c.g.LimoUIPages.BiSmith
-rows = list(page.groups[1].options.values())
-check("the page for LimoUI has the same options", [o.type for o in rows] == ["switch"] * 4 + ["choice", "button"], [o.name for o in rows])
-rows[0].set(False); check("a switch there works like the own one", not c.g.BiSmithMinimapButton.shown and rows[0].get() is False)
-rows[4].set("off"); check("so does the choice", c.g.BiSmithDB.characterButton == "off" and rows[4].get() == "off")
-opened = c.g.BiSmithWindow and c.g.BiSmithWindow.shown
-page.open(); check("its button opens BiSmith", bool(c.ns.window.shown) != bool(opened))
-match = list(e.g.LimoUIPages.BiSmith.groups[1].options.values())[-2]
-check("with EllesmereUI the look is there too, and asks for a reload", match.name == "Match EllesmereUI" and match.reload is True)
-
-l = Client("asked = {}; function LimoUI_TogglePage(folder) table.insert(asked, folder) end")
-l.g.SlashCmdList.BISMITH("options"); click(l.g.BiSmithMinimapButton, "RightButton"); l.open(); click(l.ns.window.options)
-check("with LimoUI every way to the options opens its page", plain(l.g.asked) == ["BiSmith"] * 3 and l.g.BiSmithOptions is None, plain(l.g.asked))
-
-data = Client()
-broker = data.lua.eval('LibStub("LibDataBroker-1.1"):GetDataObjectByName("BiSmith")')
-check("the data broker is a launcher with BiSmith's icon", broker.type == "launcher" and broker.icon == "Interface\\AddOns\\BiSmith\\icon.tga")
-broker.OnClick(None, "LeftButton"); check("a click on it opens the window", data.ns.window.shown)
-broker.OnClick(None, "MiddleButton"); check("a middle click on it goes to To get", data.ns.window.pages.get.shown)
-broker.OnClick(None, "RightButton"); check("a right click on it opens the options", data.g.BiSmithOptions.shown)
-
 finish()

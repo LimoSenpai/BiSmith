@@ -13,9 +13,6 @@
 ## IconTexture: Interface\AddOns\BiSmith\icon.tga
 ## AddonCompartmentFunc: BiSmith_Toggle
 
-Libs/LibStub.lua
-Libs/CallbackHandler-1.0.lua
-Libs/LibDataBroker-1.1.lua
 Data/DeathKnight.lua
 Data/DemonHunter.lua
 Data/Druid.lua
@@ -35,14 +32,13 @@ Gear.lua
 SimC.lua
 Journal.lua
 Skin.lua
-Utils/LimoUINews.lua
-Utils/ReleaseNotes.lua
 Tooltip.lua
 Window.lua
+ToGet.lua
 Alerts.lua
 Vault.lua
+BonusRoll.lua
 Options.lua
 Minimap.lua
-Broker.lua
 CharacterButton.lua
 Core.lua

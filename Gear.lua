@@ -818,7 +818,7 @@ local function DungeonGroups(items)
             byName[key] = group
             table.insert(groups, group)
         end
-        line.where = (line.levels and line.levels .. '  ·  ' or '') .. line.row.slot .. (catalyst and ', then Catalyst' or '')
+        line.where = line.row.slot .. (line.levels and '  ·  ' .. line.levels or '') .. (catalyst and ', then Catalyst' or '')
         table.insert(group.lines, line)
     end
     table.sort(groups, function(a, b)
@@ -844,12 +844,16 @@ function ns.ToGet(rows)
         if row.need then
             missing = missing + 1
             local levels = row.tooLow and ('%d of %d'):format(row.level, row.target)
-            local line = { what = row.name, where = row.place, row = row, levels = levels }
-            if levels then
-                line.where = levels .. '  ·  ' .. row.place
-            end
+            local line = { what = row.name, row = row, levels = levels }
+            -- Every line starts with the slot the item is for
+            local slot = row.slot .. '  ·  '
+            line.where = slot .. (levels and levels .. '  ·  ' or '') .. row.place
+            -- The same in parts, for the window
+            line.slot, line.note = row.slot, levels
+            line.catalyst = row.item.catalystFrom ~= nil or row.place:find('Catalyst') ~= nil
             if row.need == 'upgrade' then
-                line.where = row.kind == 'crafted' and levels .. ', recraft' or levels
+                line.where = slot .. (row.kind == 'crafted' and levels .. ', recraft' or levels)
+                line.note = row.kind == 'crafted' and levels .. ', recraft' or levels
                 table.insert(others.upgrade, line)
             elseif row.unmatched then
                 line.where = row.slot
@@ -857,13 +861,16 @@ function ns.ToGet(rows)
             elseif row.kind == 'raid' then
                 local title = row.instance or 'Raid'
                 if not raids[title] then
-                    raids[title] = { title = title, note = 'Raid', page = 'raids', lines = {} }
+                    raids[title] = { title = title, note = 'Raid', page = 'raids', byBoss = true, lines = {} }
                     table.insert(groups, raids[title])
                 end
+                -- Without the journal there is only the guide's text
+                line.boss = row.boss or (row.place:gsub('^Catalyst.- from%s*', ''):gsub(',? then Catalyst$', ''))
                 table.insert(raids[title].lines, line)
             elseif row.kind == 'crafted' then
                 local extra = row.embellishment
-                line.where = extra and ('with ' .. extra.text) or 'no embellishment'
+                line.where = slot .. (extra and ('with ' .. extra.text) or 'no embellishment')
+                line.note = line.note or extra and ('with ' .. extra.text) or 'no embellishment'
                 table.insert(others.crafted, line)
             else
                 table.insert(others[row.kind] or others.unknown, line)
@@ -905,7 +912,8 @@ function ns.AddWornGroup(groups, gaps)
         if gap.emptySockets > 0 then
             table.insert(lacks, gap.emptySockets == 1 and 'empty socket' or gap.emptySockets .. ' empty sockets')
         end
-        table.insert(worn, { what = gap.name, where = gap.slot .. ': ' .. table.concat(lacks, ', '), row = gap })
+        table.insert(worn, { what = gap.name, where = gap.slot .. ': ' .. table.concat(lacks, ', '), row = gap,
+            slot = gap.slot, note = table.concat(lacks, ', ') })
     end
     if #worn > 0 then
         table.insert(groups, 1, { title = 'Other gear you wear', note = 'not finished', lines = worn })

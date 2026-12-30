@@ -48,9 +48,8 @@ local function KeepState(read)
 end
 
 -- The last page of the journal is the Mythic+ season, the one before it the expansion.
-local function FindInstances()
-    queue = {}
-    local seen = {}
+local function ListInstances()
+    local list, seen = {}, {}
     KeepState(function()
         local last = EJ_GetNumTiers()
         for tier = last, math.max(1, last - 1), -1 do
@@ -61,7 +60,8 @@ local function FindInstances()
                 while id do
                     if not seen[id] then
                         seen[id] = true
-                        table.insert(queue, { id = id, name = name, tier = tier, isRaid = isRaid, tries = 0 })
+                        table.insert(list, { id = id, name = name, tier = tier, isRaid = isRaid, tries = 0,
+                            season = tier == last })
                     end
                     index = index + 1
                     id, name = EJ_GetInstanceByIndex(index, isRaid)
@@ -69,6 +69,37 @@ local function FindInstances()
             end
         end
     end)
+    return list
+end
+
+ns.JournalBlocked, ns.JournalInstances = Blocked, ListInstances
+
+-- What one loot specialization can get from an instance: { { id, encounterID, boss } }.
+-- nil if the game has not loaded all of it yet. For the bonus roll page.
+function ns.JournalLoot(instance, class, spec)
+    local items, complete = {}, false
+    KeepState(function()
+        EJ_SelectTier(instance.tier)
+        EJ_SelectInstance(instance.id)
+        local difficulty = instance.isRaid and MYTHIC_RAID or MYTHIC_DUNGEON
+        if EJ_IsValidInstanceDifficulty(difficulty) then
+            EJ_SetDifficulty(difficulty)
+        end
+        EJ_SetLootFilter(class, spec)
+        C_EncounterJournal.ResetSlotFilter()
+        local count = EJ_GetNumLoot() or 0
+        complete = count > 0
+        for i = 1, count do
+            local loot = C_EncounterJournal.GetLootInfoByIndex(i)
+            if not loot or not loot.itemID then
+                complete = false
+            else
+                table.insert(items, { id = loot.itemID, encounterID = loot.encounterID,
+                    boss = loot.encounterID and EJ_GetEncounterInfo(loot.encounterID) or nil })
+            end
+        end
+    end)
+    return complete and items or nil, items
 end
 
 -- Returns false if the game has not loaded all of the loot yet.
@@ -114,7 +145,7 @@ local function Step()
         return
     end
     if not queue then
-        FindInstances()
+        queue = ListInstances()
     end
     local instance = table.remove(queue, 1)
     if instance and not ReadInstance(instance) then
