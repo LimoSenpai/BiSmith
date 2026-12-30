@@ -23,7 +23,7 @@ local offered = nil -- EUI's functions, once it hands them to us
 local S = nil -- The same, once we use them
 local wanted = nil -- The option, as it was when the settings were loaded
 local painters = {} -- Run now, and again when the accent changes
-local parts = { text = {}, buttons = {}, panes = {}, windows = {}, scrollBars = {}, boxes = {}, tabs = {}, sideTabs = {} }
+local parts = { text = {}, buttons = {}, panes = {}, windows = {}, scrollBars = {}, boxes = {}, tabs = {}, sideTabs = {}, closes = {} }
 local paint = {}
 
 function ns.Accent()
@@ -115,6 +115,10 @@ function paint.windows(frame)
         S.White(frame.TitleContainer.TitleText)
     end
     S.CloseButton(frame.CloseButton)
+end
+
+function paint.closes(button)
+    S.CloseButton(button)
 end
 
 function paint.text(text)
