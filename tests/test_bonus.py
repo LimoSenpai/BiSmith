@@ -105,7 +105,7 @@ check("what you already have better is not counted", all(t != "Nek'zali" for t, 
 c.do('levelOf = function(l) return l:find("mine") and 300 or 318 end')
 d, got = data()
 notes = [i.note for s in d.sources.values() if s.title == "Nek'zali" for i in s["items"].values()]
-check("a lower one is, with its level", notes == ["yours is 300"], notes)
+check("a lower one is, with its level", notes == ["Head  ·  yours is 300"], notes)
 
 c.do("ns.ToggleToGet() ns.ToggleToGet()")
 view = c.do('''for _, f in ipairs(frames) do if f.text == "Bonus roll" then f:Fire("OnClick") return true end end''')

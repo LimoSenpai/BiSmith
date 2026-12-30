@@ -818,7 +818,7 @@ local function DungeonGroups(items)
             byName[key] = group
             table.insert(groups, group)
         end
-        line.where = (line.levels and line.levels .. '  ·  ' or '') .. line.row.slot .. (catalyst and ', then Catalyst' or '')
+        line.where = line.row.slot .. (line.levels and '  ·  ' .. line.levels or '') .. (catalyst and ', then Catalyst' or '')
         table.insert(group.lines, line)
     end
     table.sort(groups, function(a, b)
@@ -844,12 +844,12 @@ function ns.ToGet(rows)
         if row.need then
             missing = missing + 1
             local levels = row.tooLow and ('%d of %d'):format(row.level, row.target)
-            local line = { what = row.name, where = row.place, row = row, levels = levels }
-            if levels then
-                line.where = levels .. '  ·  ' .. row.place
-            end
+            local line = { what = row.name, row = row, levels = levels }
+            -- Every line starts with the slot the item is for
+            local slot = row.slot .. '  ·  '
+            line.where = slot .. (levels and levels .. '  ·  ' or '') .. row.place
             if row.need == 'upgrade' then
-                line.where = row.kind == 'crafted' and levels .. ', recraft' or levels
+                line.where = slot .. (row.kind == 'crafted' and levels .. ', recraft' or levels)
                 table.insert(others.upgrade, line)
             elseif row.unmatched then
                 line.where = row.slot
@@ -863,7 +863,7 @@ function ns.ToGet(rows)
                 table.insert(raids[title].lines, line)
             elseif row.kind == 'crafted' then
                 local extra = row.embellishment
-                line.where = extra and ('with ' .. extra.text) or 'no embellishment'
+                line.where = slot .. (extra and ('with ' .. extra.text) or 'no embellishment')
                 table.insert(others.crafted, line)
             else
                 table.insert(others[row.kind] or others.unknown, line)
