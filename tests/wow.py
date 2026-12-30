@@ -177,7 +177,8 @@ ENCHANTED_TOOLTIP_LINE = "Enchanted: %s"
 -- Items: names[id], what you wear and carry, and what each enchant number is called
 names, equipped, bags, enchants, sockets, unknownItems, weapons = {}, {}, {}, {}, {}, {}, {}
 -- Set numbers and equip slots, and where the player is
-setIDs, equipLocs, instance = {}, {}, nil
+setIDs, equipLocs, instance, resting = {}, {}, nil, false
+function IsResting() return resting end
 function IsInInstance() return instance ~= nil, instance or "none" end
 local function id(i) return tonumber(i) or tonumber(tostring(i):match("item:(%d+)")) end
 C_Item = {

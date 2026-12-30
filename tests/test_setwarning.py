@@ -63,6 +63,24 @@ check("leaving hides it", not shown(c))
 g.instance = "pvp"; g.fire("PLAYER_ENTERING_WORLD"); g.runTimers()
 check("no warning in a battleground", not shown(c))
 
+# In a city or inn
+g.instance = None
+gear(c, [1, 3], [5, 10]); g.resting = True; g.sounds = c.lua.table(); g.fire("PLAYER_UPDATE_RESTING"); g.runTimers()
+check("coming into a city warns", shown(c) and plain(g.sounds) == [8959])
+banner.close.Fire(banner.close, "OnClick"); g.fire("PLAYER_UPDATE_RESTING"); g.fire("PLAYER_EQUIPMENT_CHANGED"); g.runTimers()
+check("dismissed, it stays away while you are there", not shown(c))
+gear(c, [1, 3, 5, 10], []); g.fire("PLAYER_EQUIPMENT_CHANGED"); g.runTimers()
+gear(c, [1, 3], [5, 10]); g.fire("PLAYER_EQUIPMENT_CHANGED")
+check("a gear swap gets a moment", not shown(c))
+g.runTimers(); check("taking pieces off in a city warns", shown(c))
+banner.close.Fire(banner.close, "OnClick")
+g.sounds = c.lua.table(); g.fire("PLAYER_ENTERING_WORLD"); g.fire("PLAYER_UPDATE_RESTING"); g.runTimers(2)
+check("a loading screen into a city warns once", shown(c) and plain(g.sounds) == [8959], plain(g.sounds))
+banner.close.Fire(banner.close, "OnClick")
+g.resting = False; g.fire("PLAYER_UPDATE_RESTING"); gear(c, [1, 3, 5, 10], []); g.fire("PLAYER_EQUIPMENT_CHANGED"); g.runTimers()
+gear(c, [1, 3], [5, 10]); g.fire("PLAYER_EQUIPMENT_CHANGED"); g.runTimers()
+check("out in the world, taking a piece off says nothing", not shown(c))
+
 # A piece the lists don't name counts by its set number
 g.setIDs[271492] = 1900; g.setIDs[999] = 1900; g.equipLocs[999] = "INVTYPE_HEAD"
 gear(c, [3, 5, 10], []); c.do('equipped[1] = "|Hitem:999|h[x]|h"'); ready(c)

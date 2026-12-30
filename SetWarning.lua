@@ -1,10 +1,12 @@
--- A banner and a sound when you enter a dungeon or raid, or get a ready check, without
--- the 4-piece bonus of this season's tier set. It stays quiet if you don't own 4 pieces.
+-- A banner and a sound in a city or inn, on entering a dungeon or raid and on ready
+-- checks, without the 4-piece bonus of this season's tier set. Also when you take a piece
+-- off in a city. It stays quiet if you don't own 4 pieces.
 local _, ns = ...
 
 local NEEDED = 4
 local WIDTH, HEIGHT = 640, 96
-local ENTER_WAIT = 5 -- Seconds after a loading screen, until it is gone and the gear is known
+local ENTER_WAIT = 5 -- Seconds after a loading screen or coming into a city, until the gear is known
+local GEAR_WAIT = 2 -- After a gear change, so that swapping a whole set says nothing
 local WHERE = { party = true, raid = true } -- Kinds of instances to warn in
 
 -- The slots a tier set has pieces for, in the order they are named
@@ -98,6 +100,7 @@ end
 -------------------------------------------------------------------------------
 
 local banner
+local worn4 = false -- Whether the set was on at the last look
 
 -- A band that fades out to both sides
 local function Band(parent, layer, y, height, r, g, b, a)
@@ -182,6 +185,7 @@ end
 function ns.CheckSet()
     local worn, inBags = ns.SetPieces()
     local owned = worn + #inBags
+    worn4 = worn >= NEEDED
     if worn >= NEEDED or owned < NEEDED then
         Hide()
     elseif not InCombatLockdown() then
@@ -218,34 +222,75 @@ local function InWarnedInstance()
     return inside and WHERE[kind] or false
 end
 
+local resting = false -- Whether you were in a city or inn when last asked
+
+-- Waits, and looks once however many events asked for it
+local waiting = {}
+local function After(seconds, what)
+    if waiting[what] then
+        return
+    end
+    waiting[what] = true
+    C_Timer.After(seconds, function()
+        waiting[what] = nil
+        if ns.db.setWarning then
+            what()
+        end
+    end)
+end
+
+local function Arrived()
+    resting = IsResting()
+    if resting or InWarnedInstance() then
+        ns.CheckSet()
+    else
+        worn4 = ns.SetPieces() >= NEEDED
+    end
+end
+
+-- A piece taken off in a city is worth a shout. One you dismissed the banner for is not.
+local function GearChanged()
+    local had = worn4
+    local worn = ns.SetPieces()
+    worn4 = worn >= NEEDED
+    if had and not worn4 and IsResting() then
+        ns.CheckSet()
+    end
+end
+
 local events = CreateFrame('Frame')
 events:SetScript('OnEvent', function(_, event)
     if event == 'PLAYER_ENTERING_WORLD' then
         if not InWarnedInstance() then
             Hide()
-            return
         end
-        C_Timer.After(ENTER_WAIT, function()
-            if ns.db.setWarning and InWarnedInstance() then
-                ns.CheckSet()
-            end
-        end)
+        After(ENTER_WAIT, Arrived)
+    elseif event == 'PLAYER_UPDATE_RESTING' then
+        local was = resting
+        resting = IsResting()
+        if resting and not was then
+            After(ENTER_WAIT, Arrived) -- Once, also right after a loading screen
+        end
     elseif event == 'READY_CHECK' then
         ns.CheckSet()
     elseif event == 'PLAYER_REGEN_DISABLED' then
         Hide() -- Never in a fight
     elseif banner and banner:IsShown() then -- Gear changed: update it, without the sound
         local worn, inBags = ns.SetPieces()
-        if worn >= NEEDED or worn + #inBags < NEEDED then
+        worn4 = worn >= NEEDED
+        if worn4 or worn + #inBags < NEEDED then
             Hide()
         else
             Fill(worn, inBags)
         end
+    else
+        After(GEAR_WAIT, GearChanged)
     end
 end)
 
 function ns.UpdateSetWarning()
-    for _, event in ipairs({ 'PLAYER_ENTERING_WORLD', 'READY_CHECK', 'PLAYER_REGEN_DISABLED', 'PLAYER_EQUIPMENT_CHANGED' }) do
+    for _, event in ipairs({ 'PLAYER_ENTERING_WORLD', 'PLAYER_UPDATE_RESTING', 'READY_CHECK', 'PLAYER_REGEN_DISABLED',
+        'PLAYER_EQUIPMENT_CHANGED' }) do
         if ns.db.setWarning then
             events:RegisterEvent(event)
         else
