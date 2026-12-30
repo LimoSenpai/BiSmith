@@ -1,8 +1,8 @@
 # Changelog
 
-Changes since the last release go under Unreleased and become the release notes.
+Every set of changes raises the version: the last number for fixes and small additions, the middle one for bigger features. Changes go under Unreleased until a release, and become the draft of its release notes.
 
-## Unreleased
+## Unreleased (1.1.0)
 
 - "To get" is easier to read: a header for each raid, dungeon or boss, raids grouped by boss, items in columns with their icon, and a chance bar on "Bonus roll". A new **Icons** layout shows the items as icons instead, chosen for each page.
 - Every item under "To get" says which slot it is for.
