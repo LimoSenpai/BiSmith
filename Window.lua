@@ -205,6 +205,20 @@ local function PickEntries(menu, row, kind)
     end
 end
 
+-- On the bonus roll page you tick off what a roll has already given you
+local function RollMenu(frame, row, roll)
+    MenuUtil.CreateContextMenu(frame, function(_, menu)
+        menu:CreateTitle(row.name)
+        menu:CreateCheckbox('Already rolled', function()
+            return ns.IsRolled(roll.key, roll.id)
+        end, function()
+            ns.SetRolled(roll.key, roll.id, not ns.IsRolled(roll.key, roll.id))
+            ns.Refresh()
+            return MenuResponse.CloseAll
+        end)
+    end)
+end
+
 local function RowMenu(frame, row)
     local tick = row.tooLow or row.accepted
     local enchant = #ns.Options(row, 'enchant') > 0
@@ -277,7 +291,9 @@ local function RowFrame(parent, height)
     end)
     frame:SetScript('OnMouseUp', function(self, button)
         local row = self.row
-        if button == 'RightButton' and row and row.listItem and not row.unmatched then
+        if button == 'RightButton' and row and self.roll then
+            RollMenu(self, row, self.roll)
+        elseif button == 'RightButton' and row and row.listItem and not row.unmatched then
             RowMenu(self, row)
         end
     end)
@@ -632,6 +648,13 @@ local PAGES = {
     { key = 'dungeons', label = 'Dungeons', empty = 'Nothing left to get from dungeons.' },
     { key = 'raids', label = 'Raids', empty = 'Nothing left to get from raids.' },
     { key = 'other', label = 'Other', empty = 'Nothing to upgrade, craft or buy.' },
+    { key = 'bonus', label = 'Bonus roll', empty = 'No boss or dungeon has anything on your list left to roll.' },
+}
+local BONUS_HEAD = 46 -- The line with loot spec and Voidcores, and the filter buttons
+local FILTERS = {
+    { key = 'all', label = 'All' },
+    { key = 'dungeons', label = 'Dungeons' },
+    { key = 'raids', label = 'Raid bosses' },
 }
 
 local function BuildToGet(parent)
@@ -652,6 +675,39 @@ local function BuildToGet(parent)
     scroll:SetScrollChild(content)
     view.lines = {}
 
+    -- Only on the bonus roll page
+    local head = CreateFrame('Frame', nil, view)
+    head:SetPoint('TOPLEFT', SIDE, -TOP - 26)
+    head:SetPoint('RIGHT', -SIDE, 0)
+    head:SetHeight(BONUS_HEAD)
+    head:Hide()
+    head.spec = Text(head)
+    head.spec:SetPoint('TOPLEFT', 2, -2)
+    head.cores = Text(head, nil, 'RIGHT')
+    head.cores:SetPoint('TOPRIGHT', -2, -2)
+    head.filters = {}
+    for i, info in ipairs(FILTERS) do
+        head.filters[info.key] = Tab(head, info.label, 80, 22, function()
+            ns.db.bonusFilter = info.key
+            scroll:SetVerticalScroll(0)
+            ns.Refresh()
+        end)
+    end
+    head.difficulty = Button(head, '', 80, function(button)
+        MenuUtil.CreateContextMenu(button, function(_, menu)
+            menu:CreateTitle('Raid difficulty')
+            for _, difficulty in ipairs(ns.RAID_ROLLS) do
+                menu:CreateRadio(difficulty.label, function()
+                    return ns.RaidRoll() == difficulty
+                end, function()
+                    ns.db.bonusDifficulty = difficulty.id
+                    ns.Refresh()
+                    return MenuResponse.CloseAll
+                end)
+            end
+        end)
+    end)
+
     view.tabs = {}
     for i, info in ipairs(PAGES) do
         local button = Tab(view, info.label, 120, 22, function()
@@ -659,7 +715,6 @@ local function BuildToGet(parent)
             scroll:SetVerticalScroll(0)
             ns.Refresh()
         end)
-        button:SetPoint('TOPLEFT', SIDE + (i - 1) * 124, -TOP)
         view.tabs[info.key] = button
     end
 
@@ -680,9 +735,12 @@ local function BuildToGet(parent)
             end
         end
         open = open or PAGES[1]
-        for _, info in ipairs(PAGES) do
+        local width = math.floor((View().width - 2 * SIDE - 4 * (#PAGES - 1)) / #PAGES)
+        for i, info in ipairs(PAGES) do
             local button = view.tabs[info.key]
-            button:SetText(('%s (%d)'):format(info.label, items[info.key] or 0))
+            button:SetWidth(width)
+            button:SetPoint('TOPLEFT', SIDE + (i - 1) * (width + 4), -TOP)
+            button:SetText(info.key == 'bonus' and info.label or ('%s (%d)'):format(info.label, items[info.key] or 0))
             button:SetChosen(info == open)
         end
         return open
@@ -703,11 +761,11 @@ local function BuildToGet(parent)
         local width = View().width - 2 * SIDE - 21
         content:SetWidth(width)
         local used, y = 0, 0
-        local function Add(what, where, whatColor, row, isTitle)
+        local function Add(what, where, whatColor, row, isTitle, roll)
             used = used + 1
             local frame = Line(used)
             frame:EnableMouse(row ~= nil)
-            frame.row = row
+            frame.row, frame.roll = row, roll
             ns.SetFont(frame.what, isTitle and 'GameFontHighlight' or 'GameFontHighlightSmall')
             frame.what:SetText(what)
             Color(frame.what, whatColor)
@@ -737,7 +795,53 @@ local function BuildToGet(parent)
             y = y + height
         end
         local open = PaintTabs(groups)
-        for _, group in ipairs(groups) do
+        local bonus = open.key == 'bonus'
+        head:SetShown(bonus)
+        pane:SetPoint('TOPLEFT', SIDE, -TOP - 26 - (bonus and BONUS_HEAD or 0))
+
+        local function PaintBonus()
+            local data = ns.BonusRolls(rows)
+            head.spec:SetText('Loot spec: ' .. data.spec)
+            head.cores:SetText(data.cores and ('Voidcores: ' .. data.cores) or '')
+            local each = math.floor((View().width - 2 * SIDE - 12) / 4)
+            local filter = ns.db.bonusFilter or 'all'
+            for i, info in ipairs(FILTERS) do
+                local button = head.filters[info.key]
+                button:SetWidth(each)
+                button:SetPoint('TOPLEFT', (i - 1) * (each + 4), -20)
+                button:SetChosen(info.key == filter)
+            end
+            head.difficulty:SetWidth(each)
+            head.difficulty:SetPoint('TOPLEFT', 3 * (each + 4), -20)
+            head.difficulty:SetText(ns.RaidRoll().short)
+
+            local shown = 0
+            for _, source in ipairs(data.sources) do
+                if filter == 'all' or filter == source.page then
+                    shown = shown + 1
+                    Add(('%d. %s'):format(shown, source.title), ('%d%%'):format(source.percent), COLORS.white, nil, true)
+                    view.lines[used].where:SetTextColor(ns.Accent())
+                    Add(source.kind, ('%d of %d left are on your list'):format(source.wanted, source.left), COLORS.gray)
+                    for _, item in ipairs(source.items) do
+                        Add('   ' .. item.row.name, item.note, item.rolled and COLORS.dim or NameColor(item.row),
+                            item.row, false, item.roll)
+                    end
+                end
+            end
+            if data.reading then
+                Add('Reading the Adventure Guide...', '', COLORS.gray)
+            elseif shown == 0 then
+                Add(open.empty, '', COLORS.gray)
+            end
+            if data.hint then
+                Add(data.hint, '', COLORS.missing)
+            end
+        end
+
+        if bonus then
+            PaintBonus()
+        end
+        for _, group in ipairs(bonus and {} or groups) do
             if (group.page or 'other') == open.key then
                 Add(group.title, group.note, COLORS.white, nil, true)
                 if group.best then
@@ -750,7 +854,9 @@ local function BuildToGet(parent)
                 end
             end
         end
-        if #rows == 0 then
+        if bonus then
+            -- Painted above
+        elseif #rows == 0 then
             Add('There is no list for this spec.', '', COLORS.gray)
         elseif #groups == 0 then
             Add('You have everything on this list.', '', COLORS.gray)

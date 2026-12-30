@@ -4,6 +4,7 @@ Changes since the last release go under Unreleased and become the release notes.
 
 ## Unreleased
 
+- "To get" has a new **Bonus roll** tab: every raid boss and Mythic+ dungeon, ordered by the chance that one roll gives you something on your list. It counts what you own and what you already rolled, and says when another loot specialization would do better.
 - The Great Vault marks the rewards that are on your list: "BiS" on the ones you still want, a tick on the ones you already have as good. You can turn it off in the options.
 
 ## 1.0.0

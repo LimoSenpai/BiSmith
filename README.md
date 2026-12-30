@@ -12,6 +12,7 @@ It shows the best gear for your spec, what you already own, where to get the res
 - The cog in the title, or `/bismith options`, opens the options. With EllesmereUI installed, you can turn off **Match EllesmereUI** there for the standard look.
 - The three small buttons in the title switch between **Slim list**, **Character sheet** and **Wide table**.
 - **To get** lists what is missing in three tabs. **Dungeons** starts with the one where you still need the most items, marked "Run next". **Raids** goes by raid. **Other** has upgrades, crafted items, gear you wear that is not finished, and what to buy now and later.
+- **Bonus roll**, also under **To get**, orders raid bosses and Mythic+ dungeons by the chance that one roll gives you something on your list. It goes by your loot specialization, leaves out what you already rolled, and counts an item you own only if the roll would have a higher item level. If it misses an item you rolled earlier, right-click it and tick **Already rolled**.
 - **List** picks a ready-made list: Overall, Raid or Mythic+.
 - Everything you wear is checked for a missing enchant or an empty socket, also when it is not on the list. The line at the bottom and **To get** name those items. A hollow yellow dot marks the slot when you don't have its listed item yet.
 - **Import** takes a pasted SimulationCraft gear list. Items it does not know are marked, not guessed.
