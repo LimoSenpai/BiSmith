@@ -119,12 +119,12 @@ for name, rgb, shade in (("PRIEST", (1, 1, 1), 0.15), ("ROGUE", (1, 0.96, 0.41),
 # With LimoUI the options are a page in its window
 page = c.g.LimoUIPages.BiSmith
 rows = list(page.groups[1].options.values())
-check("the page for LimoUI has the same options", [o.type for o in rows] == ["switch"] * 5 + ["choice", "button"], [o.name for o in rows])
+check("the page for LimoUI has the same options", [o.type for o in rows] == ["switch"] * 5 + ["choice"], [o.name for o in rows])
 rows[0].set(False); check("a switch there works like the own one", not c.g.BiSmithMinimapButton.shown and rows[0].get() is False)
 rows[5].set("off"); check("so does the choice", c.g.BiSmithDB.characterButton == "off" and rows[5].get() == "off")
 opened = c.g.BiSmithWindow and c.g.BiSmithWindow.shown
 page.open(); check("its button opens BiSmith", bool(c.ns.window.shown) != bool(opened))
-match = list(e.g.LimoUIPages.BiSmith.groups[1].options.values())[-2]
+match = list(e.g.LimoUIPages.BiSmith.groups[1].options.values())[-1]
 check("with EllesmereUI the look is there too, and asks for a reload", match.name == "Match EllesmereUI" and match.reload is True)
 
 l = Client("asked = {}; function LimoUI_TogglePage(folder) table.insert(asked, folder) end")

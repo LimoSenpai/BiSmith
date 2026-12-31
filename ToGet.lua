@@ -535,6 +535,8 @@ function ns.BuildToGet(parent)
         end
         if data.reading then
             Plain('Reading the Adventure Guide...')
+        elseif data.newSeason then
+            Plain('BiSmith does not have the bonus rolls of this season yet.')
         elseif shown == 0 then
             Plain(open.empty)
         end

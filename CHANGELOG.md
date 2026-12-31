@@ -2,6 +2,18 @@
 
 Every set of changes raises the version: the last number for fixes and small additions, the middle one for bigger features. Changes go under Unreleased until a release, and become the draft of its release notes.
 
+## Unreleased (1.1.3)
+
+### Improved
+
+- Ready for patch 12.2.
+- BiSmith's page in LimoUI no longer has its own "What's new" button. LimoUI's window has one for all addons.
+- In a new season, the Bonus roll tab says that it has no data for it yet, instead of showing last season's raid bosses.
+
+### Fixed
+
+- The Great Vault note in "What's new" now has an icon.
+
 ## 1.1.2
 
 ### New

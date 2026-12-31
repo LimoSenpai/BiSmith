@@ -116,4 +116,15 @@ check("the page lists them with their odds", view and "1. " in texts and "%" in 
 c.do("ns.db.layouts = { bonus = 'icons' } ns.Refresh()")
 tiles = c.do('''local n = 0 for _, f in ipairs(frames) do if f.slot and f.note and f.shown then n = n + 1 end end return n''')
 check("as icons, each item has a tile", tiles > 0, tiles)
+
+# A new season: none of its dungeons has a known Voidcache
+new = Client(SETUP.replace('{ 1202, "Ruby Life Pools" }', '{ 9999, "New Dungeon" }'))
+new.open()
+new.do("ns.ToggleToGet()")
+d = new.do("return ns.BonusRolls((ns.BuildRows()))")
+check("a new season shows no old bosses and does not keep reading",
+    (d.newSeason, d.reading, len(list(d.sources.values()))) == (True, False, 0))
+new.do('for _, f in ipairs(frames) do if f.text == "Bonus roll" then f:Fire("OnClick") break end end')
+said = new.do('for _, f in ipairs(frames) do if f.what and f.shown and f.what.text:find("this season yet") then return true end end')
+check("and says so", said)
 finish()

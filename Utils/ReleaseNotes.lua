@@ -13,7 +13,7 @@ local RELEASES = {
         version = 'v1.1.2',
         { group = 'new', id = 'set', icon = ICONS .. 'INV_Chest_Chain' },
         { group = 'new', id = 'bonus', icon = ICONS .. 'INV_Misc_Dice_01' },
-        { group = 'new', id = 'vault', icon = ICONS .. 'INV_Misc_TreasureChest02' },
+        { group = 'new', id = 'vault', icon = ICONS .. 'INV_Box_01' },
         { group = 'improved', id = 'pages', icon = ICONS .. 'INV_Misc_Map_01' },
         { group = 'more', id = 'broker', icon = ns.MEDIA .. 'minimap.tga' },
     },
