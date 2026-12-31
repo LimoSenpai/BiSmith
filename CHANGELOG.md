@@ -2,6 +2,13 @@
 
 Every set of changes raises the version: the last number for fixes and small additions, the middle one for bigger features. Changes go under Unreleased until a release, and become the draft of its release notes.
 
+## Unreleased (1.1.3)
+
+### Improved
+
+- Ready for patch 12.2.
+- In a new season, the Bonus roll tab says that it has no data for it yet, instead of showing last season's raid bosses.
+
 ## 1.1.2
 
 ### New

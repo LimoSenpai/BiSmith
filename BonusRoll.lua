@@ -82,6 +82,7 @@ end
 -------------------------------------------------------------------------------
 
 local instances -- The season's dungeons and raids
+local newSeason -- The game is in a season whose Voidcaches are not listed above
 local loot = {} -- specID -> instanceID -> items
 local queue, queued, reading = {}, {}, false
 
@@ -133,14 +134,20 @@ end
 
 local function Instances()
     if not instances and not ns.JournalBlocked() then
-        local found = {}
+        local found, dungeons, known = {}, 0, 0
         for _, instance in ipairs(ns.JournalInstances()) do
+            if not instance.isRaid and instance.season then
+                dungeons = dungeons + 1
+                known = known + (DUNGEON_CACHES[instance.id] and 1 or 0)
+            end
             if instance.isRaid and RAIDS[instance.id]
                 or not instance.isRaid and instance.season and DUNGEON_CACHES[instance.id] then
                 table.insert(found, instance)
             end
         end
-        instances = #found > 0 and found or nil
+        newSeason = dungeons > 0 and known == 0
+        -- Last season's raids are still in the guide, but not what to roll on
+        instances = newSeason and {} or #found > 0 and found or nil
     end
     return instances or {}
 end
@@ -383,6 +390,10 @@ function ns.BonusRolls(rows)
         end
     end
     local sources, complete = Sources(rows, owned, class, spec, true)
+    if newSeason then
+        data.newSeason = true
+        return data
+    end
     data.sources, data.reading = sources, not complete
 
     -- Would another loot specialization do better? Without tooltips: the game only
