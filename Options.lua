@@ -195,10 +195,6 @@ if ns.hasEllesmereUI then
     table.insert(page, PageSwitch(MATCH, true)) -- LimoUI then offers the reload
 end
 local NEWS_TEXT = 'The release notes.'
-table.insert(page, { type = 'button', name = "What's new", tooltip = NEWS_TEXT, text = 'Release notes',
-    onClick = function()
-        ns.ToggleNews()
-    end })
 
 -- LimoUI reads this when it opens the page. It needs nothing from LimoUI itself.
 LimoUIPages = LimoUIPages or {}

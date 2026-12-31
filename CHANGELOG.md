@@ -7,6 +7,7 @@ Every set of changes raises the version: the last number for fixes and small add
 ### Improved
 
 - Ready for patch 12.2.
+- BiSmith's page in LimoUI no longer has its own "What's new" button. LimoUI's window has one for all addons.
 - In a new season, the Bonus roll tab says that it has no data for it yet, instead of showing last season's raid bosses.
 
 ## 1.1.2
